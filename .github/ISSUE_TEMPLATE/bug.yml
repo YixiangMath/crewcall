@@ -1,0 +1,19 @@
+name: Something is broken
+description: A hook, a meeting, the pane or the setup doesn't do what it should
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes: { label: What happened, description: "And what you expected instead" }
+    validations: { required: true }
+  - type: textarea
+    id: steps
+    attributes: { label: How to see it }
+    validations: { required: true }
+  - type: textarea
+    id: doctor
+    attributes: { label: "Output of crewcall doctor", description: "Remove anything private, such as folder names", render: text }
+  - type: input
+    id: versions
+    attributes: { label: "System, Claude Code version, and terminal or desktop app" }
+    validations: { required: true }

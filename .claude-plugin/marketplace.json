@@ -1,0 +1,11 @@
+{
+  "name": "crewcall",
+  "owner": { "name": "Mahdi Gheysari" },
+  "plugins": [
+    {
+      "name": "crewcall",
+      "source": "./plugins/crewcall",
+      "description": "Run your Claude Code sessions like a small company: a hub, team leads and engineers, with a shared board, work logs and live standups you can talk in."
+    }
+  ]
+}

@@ -1,0 +1,233 @@
+#!/usr/bin/env python3
+"""Crewcall's Claude Code hooks: hook.py session-start|prompt|subagent-start|after-bash|stop, hook JSON on stdin.
+
+They do nothing until a company is set up, and nothing for sessions outside its folders. They fail open: an error here
+never blocks a session (set CREWCALL_DEBUG=1 to write errors to .state/errors.log). CREWCALL_OFF=1 turns them off."""
+import hashlib, json, os, re, subprocess, sys, time
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import crewlib as C
+
+BOARD_CAP, MAP_CAP, CHANNEL_LINES = 6000, 5000, 12
+
+
+def state_path(sid):
+    return C.path(".state", f"{sid}.json")
+
+
+def context(event, text):
+    print(json.dumps({"hookSpecificOutput": {"hookEventName": event, "additionalContext": text}}))
+
+
+def block(reason):
+    print(json.dumps({"decision": "block", "reason": reason}))
+
+
+def join_text(config, sid, short=False):
+    hub = C.hub_of(C.cards())
+    if short:
+        return (f"Crewcall: you still have no crew card. Join first: {C.RUN} join --session {sid} --name <Name> --team <team> "
+                f"--role <lead|engineer> --lead <Lead> --emoji <emoji> --task \"<your task>\"")
+    teams = ", ".join(f"{t['id']} ({t.get('does') or t.get('name') or ''})" for t in config["teams"]) or "none yet"
+    return (f"{config['owner']['name']} runs their Claude Code sessions in this folder as a small company, {config['company']}, with the Crewcall plugin. "
+            f"This session isn't on the crew yet. Join first, then do what you were asked:\n"
+            f"{C.RUN} join --session {sid} --name <one first name nobody has> --team <team> --role <lead|engineer> --lead <your lead's name, if you are an engineer> "
+            f"--emoji <one emoji> --task \"<what you work on, a few words>\"\n"
+            f"Teams: {teams}. " + (f"The hub is {hub['name']}." if hub else "There is no hub yet: if this session coordinates the others, join with --team hub --role hub.")
+            + f" Pick the team your task belongs to; be an engineer unless {config['owner']['name']} or the hub made you a lead. The command prints your session title: set it if you have a tool for that. "
+              f"How the company works: {C.path('HANDBOOK.md')}.")
+
+
+def once(st, label, text, source):
+    """in full when the context lacks it, one line when an earlier copy is still there"""
+    digest = hashlib.sha1(text.encode()).hexdigest()
+    seen = st.setdefault("shown", {})
+    same = source == "resume" and seen.get(label) == digest
+    seen[label] = digest
+    return f"({label} hasn't changed since you last saw it: {C.path(label)})" if same else text
+
+
+def session_start(config, inp, sid, card, st):
+    out = []
+    C.write_launcher()
+    C.write(C.path("TEAM-MAP.md"), C.team_map(config))
+    if not card:
+        out.append(join_text(config, sid))
+    source = inp.get("source", "startup")
+    board = C.read(C.path("BOARD.md"))[:BOARD_CAP]
+    if board.strip():
+        out.append(once(st, "BOARD.md", board, source))
+    out.append(once(st, "TEAM-MAP.md", C.team_map(config)[:MAP_CAP], source))
+    print("\n\n".join(out))
+
+
+def new_posts(st, card):
+    chan = C.path("channel.md")
+    size = os.path.getsize(chan) if os.path.exists(chan) else 0
+    seen = st.get("channel")
+    st["channel"] = size
+    if seen is None or size <= seen:
+        return ""
+    with open(chan, "rb") as fh:
+        fh.seek(seen)
+        lines = fh.read().decode("utf-8", "ignore").splitlines()
+    mine = f" · {card['name']} ("
+    lines = [l for l in lines if l.startswith("- ") and mine not in l][-CHANNEL_LINES:]
+    return "New in the company channel (channel.md):\n" + "\n".join(lines) if lines else ""
+
+
+def prompt(config, inp, sid, card, st):
+    st["turn"] = time.time()
+    if not card:
+        print(join_text(config, sid, short=bool(st.get("asked"))))
+        st["asked"] = True
+        return
+    news = new_posts(st, card)
+    if news:
+        print(news)
+    m = C.live_meeting()
+    if m and card["name"] in m["invited"] + m["participants"] and card["name"] not in m["removed"]:
+        print(f"📞 {config['owner']['name']}'s standup is live. Finish what this prompt needs quickly and end your turn; the hook then brings you into the meeting.")
+
+
+def subagent_start(config, inp, sid, card, st):
+    context("SubagentStart", f"You work inside {config['company']}, a small company of Claude Code sessions. This is who is in it, in case a name comes up. "
+                             f"You are a helper, not a member: don't join, log or post.\n\n{C.team_map(config)[:MAP_CAP]}")
+
+
+def git_target(cmd, cwd):
+    """the folder a git commit or push in this command ran in, following cd and git -C"""
+    m = re.search(r"\bgit\b[^|;&\n]*?\s(commit|push)\b", cmd)
+    if not m:
+        return None, None
+    unquote = lambda p: os.path.expanduser(os.path.expandvars(p.strip("'\"")))
+    where = cwd
+    for c in re.finditer(r"(?:^|[;&|(\n]\s*)cd\s+(\"[^\"]+\"|'[^']+'|[^\s;&|)]+)", cmd[:m.start()]):
+        where = os.path.normpath(os.path.join(where, unquote(c.group(1))))
+    gc = re.search(r"\s-C\s+(\"[^\"]+\"|'[^']+'|\S+)", m.group(0))
+    if gc:
+        where = os.path.normpath(os.path.join(where, unquote(gc.group(1))))
+    return m.group(1), where
+
+
+def log_git(config, inp, card, st):
+    if not config["rules"]["autoLogCommits"]:
+        return
+    what, where = git_target((inp.get("tool_input") or {}).get("command", ""), inp.get("cwd", ""))
+    if not what:
+        return
+    git = lambda *a: subprocess.run(["git", "-C", where, *a], capture_output=True, text=True, timeout=5).stdout.strip()
+    top = git("rev-parse", "--show-toplevel")
+    if not top:
+        return
+    origin = os.path.basename(git("remote", "get-url", "origin"))
+    repo = (origin[:-4] if origin.endswith(".git") else origin) or os.path.basename(top)
+    branch = git("branch", "--show-current")
+    if what == "push":
+        C.add_log(card["name"], f"pushed {repo}@{branch}")
+        return
+    sha, _, rest = git("log", "-1", "--format=%h %ct %s").partition(" ")
+    when, _, subject = rest.partition(" ")
+    if sha and when.isdigit() and time.time() - int(when) < 300 and st.get("commit") != sha:
+        st["commit"] = sha
+        C.add_log(card["name"], f"commit {repo}@{branch} {sha} {subject[:100]}")
+
+
+def after_bash(config, inp, sid, card, st):
+    if not card:
+        return
+    log_git(config, inp, card, st)
+    m = C.live_meeting()
+    name = card["name"]
+    if m and name in m["invited"] and name not in m["participants"] + m["removed"] and st.get("told") != m["id"]:
+        st["told"] = m["id"]
+        context("PostToolUse", f"📞 {config['owner']['name']}'s standup just started and you're invited. Finish the step you're on, start nothing new, leave your work "
+                               "where you can pick it up, then end your turn; the hook brings you into the meeting and sends you back afterwards.")
+
+
+def stop_for_meeting(config, card, st):
+    """while a meeting is live, ending a turn means going (back) into the room; once it's over, going back to work"""
+    raw = C.load_json(C.LIVE) or {}
+    m, name, mine = C.live_meeting(), card["name"], st.get("meeting") or {}
+    removed = bool(m and name in m["removed"])
+    if m and name in m["invited"] + m["participants"] and not removed:
+        if mine.get("id") != m["id"]:
+            mine = {"id": m["id"], "since": time.time()}
+        if time.time() - mine["since"] > 3 * 3600:
+            return False
+        first = not mine.get("joined")
+        mine["joined"] = True
+        st["meeting"] = mine
+        owner = config["owner"]["name"]
+        run = f"{C.RUN} room wait --as {name}"
+        if first:
+            reason = (f"📞 {owner}'s standup is live and you're invited. Join now: run `{run}`, as written and on its own. It shows what's been said and tells you when it's your turn. "
+                      f"Leave other work until the meeting ends; the hook sends you back to it.")
+            if card.get("role") in ("hub", "lead"):
+                reason += f" First get current on everyone who reports to you: their logs in {C.path('logs')} and your team's report."
+        else:
+            reason = (f"📞 You're in {owner}'s standup. Run `{run}` now. It returns when something new is said, when it's your turn, or when the meeting ends. "
+                      f"Then answer, take a note, or say nothing, and end your turn. No other work until it's over.")
+        block(reason)
+        return True
+    if mine.get("joined"):
+        st["meeting"] = {}
+        minutes = raw.get("minutes") if raw.get("id") == mine.get("id") else None
+        what = "You were removed from the standup" if removed else "The standup is over" + (f" (minutes: {minutes})" if minutes else "")
+        block(f"📞 {what}. Go back to what you were doing before it. If you had nothing in progress, end your turn.")
+        return True
+    return False
+
+
+def stop(config, inp, sid, card, st):
+    if not card and st.get("asked") and not st.get("reminded"):
+        st["reminded"] = True  # once; after that the line on each prompt is enough
+        block(join_text(config, sid) + "\nThen end your turn.")
+        return
+    if not card or stop_for_meeting(config, card, st) or inp.get("stop_hook_active"):
+        return
+    rules, start = config["rules"], st.get("turn")
+    if not start or time.time() - start < rules["longTurnSeconds"]:
+        return
+    fresh = lambda p: os.path.exists(p) and os.path.getmtime(p) >= start
+    name = card["name"]
+    if rules["log"] and not fresh(C.log_path(name)):
+        block(f"Crewcall: this turn left nothing in your work log. Add one line: {C.RUN} log --as {name} \"<what you did, the outcome, a link or path>\". "
+              f"If you found something other teams can use, also run {C.RUN} post --as {name} \"<the useful thing>\". Then end your turn.")
+        return
+    report = C.path("teams", card.get("team") or "", "report.md")
+    if rules["report"] and card.get("role") in ("hub", "lead") and os.path.exists(report) and not fresh(report):
+        block(f"Crewcall: you lead this team and {report} wasn't touched this turn. Make it match now: drop what's done or decided, add what's new, and keep "
+              f"'Waiting on {config['owner']['name']}' to open decisions. Then end your turn.")
+
+
+EVENTS = {"session-start": session_start, "prompt": prompt, "subagent-start": subagent_start, "after-bash": after_bash, "stop": stop}
+
+
+def main():
+    if os.environ.get("CREWCALL_OFF") or len(sys.argv) < 2:
+        return
+    config = C.load_config()
+    if not config:
+        return
+    inp = json.load(sys.stdin)
+    sid = C.safe_id(inp.get("session_id", ""))
+    if not sid or not C.in_scope(config, inp.get("cwd", "")):
+        return
+    card = C.card_of(sid)
+    if card:
+        os.utime(C.path("crew", f"{sid}.json"))
+    st = C.load_json(state_path(sid)) or {}
+    EVENTS[sys.argv[1]](config, inp, sid, card, st)
+    C.write(state_path(sid), json.dumps(st))
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except Exception as e:
+        if os.environ.get("CREWCALL_DEBUG"):
+            try:
+                C.append_line(C.path(".state", "errors.log"), f"{C.stamp()} {sys.argv[1:]} {type(e).__name__}: {e}")
+            except OSError:
+                pass

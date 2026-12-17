@@ -1,0 +1,11 @@
+{
+  "name": "crewcall",
+  "version": "0.1.0",
+  "description": "Run your Claude Code sessions like a small company: a hub, team leads and engineers, with a shared board, work logs and live standups you can talk in.",
+  "author": { "name": "Mahdi Gheysari", "url": "https://github.com/mmgh900" },
+  "homepage": "https://github.com/mmgh900/crewcall",
+  "repository": "https://github.com/mmgh900/crewcall",
+  "license": "MIT",
+  "keywords": ["agents", "multi-agent", "orchestration", "standup", "voice", "sessions"],
+  "types": "./types/index.d.ts"
+}
