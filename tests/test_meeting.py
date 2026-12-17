@@ -67,6 +67,25 @@ class Manners(unittest.TestCase):
         self.r.say("Linus", "two")
         self.assertEqual([self.r.lines[i - 1]["who"] for i in self.r.pending], ["Linus", "Will"])
 
+    def test_the_host_handing_over_twice_does_not_get_two_answers(self):
+        self.r.owner_says("Linus, is it fast?")
+        self.r.wait("Linus", 0)
+        self.r.say("Linus", "Yes, four times")
+        self.r.call("Linus")
+        self.assertEqual([a for a in self.r.asks["Linus"] if not a["done"]], [])
+        self.r.call("Grace")
+        self.assertEqual(len([a for a in self.r.asks["Grace"] if not a["done"]]), 1)
+
+    def test_the_same_note_is_written_once(self):
+        self.r.note("Ada", "decision", "Ship it on Thursday.")
+        self.r.note("Grace", "decision", "ship it on Thursday")
+        self.r.note("Grace", "task", "Ship it on Thursday")
+        self.assertEqual(len(self.r.notes), 2)
+
+    def test_the_rules_come_in_full_once(self):
+        self.assertTrue(self.r.wait("Grace", 0)["first"])
+        self.assertFalse(self.r.wait("Grace", 0)["first"])
+
     def test_only_the_owner_ends_it(self):
         self.r.say("Ada", "Let's end the meeting")
         self.assertFalse(self.r.finishing)

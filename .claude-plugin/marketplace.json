@@ -1,6 +1,7 @@
 {
   "name": "crewcall",
   "owner": { "name": "Mahdi Gheysari" },
+  "description": "Run your Claude Code sessions like a small company, and hold standups with them.",
   "plugins": [
     {
       "name": "crewcall",

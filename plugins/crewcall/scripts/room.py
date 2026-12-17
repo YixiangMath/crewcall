@@ -36,6 +36,7 @@ class Room:
         self.owner_last, self.owner_talking_until = 0.0, 0.0
         self.voice_ready = self.ended = self.ending = self.finishing = False
         self.closing_at = self.minutes = None
+        self.briefed = {}
         self.page_at = 0  # when a page that can speak last asked for news
         self.began = time.time()
 
@@ -304,6 +305,10 @@ class Room:
         with self.cv:
             self.floor = who
             self.phase = {"update": f"{who}'s update", "kudos": "Kudos round"}.get(kind, f"{who} has the floor")
+            answering = any(a["kind"] == "owner" and not a["done"] for a in self.asks.get(who, [])) or any(
+                l["who"] == who and l["answers"] == "owner" and time.time() - l["ts"] < 45 for l in self.lines[-8:])
+        if kind == "floor" and answering:
+            return None  # they are already on it; a second ask gets the same answer twice
         self.ask(who, kind, {"update": f"{self.host} asks for your update out loud, about 30 seconds, from your own context. {FORMAT}{self._team_brief(who)}",
                              "kudos": "Kudos round: in a sentence or two, one specific thing a teammate did well, by name."}.get(
                                  kind, f"{self.host} gave you the floor. Speak now, briefly. {FORMAT}"))
@@ -324,6 +329,9 @@ class Room:
 
     def note(self, who, kind, text):
         with self.cv:
+            same = lambda t: re.sub(r"\W+", " ", t).strip().casefold()
+            if any(n["kind"] == kind and same(n["text"]) == same(text) for n in self.notes):
+                return
             self.notes.append({"who": who, "kind": kind, "text": text.strip()})
         self.add("room", f"{who} noted a {kind}: {text.strip()}", "system")
 
@@ -382,7 +390,9 @@ class Room:
                         self.owner_seen[who] = max([seen] + [l["id"] for l in news if l["who"] == self.owner])
                         for a in asks:
                             a["given"] = True
-                        return {"over": self.ended, "minutes": self.minutes, "phase": self.phase, "floor": self.floor, "host": self.host, "owner": self.owner,
+                        first = self.briefed.get(who, 0) % 12 == 0  # the rules in full at first, and again after a while
+                        self.briefed[who] = self.briefed.get(who, 0) + 1
+                        return {"first": first, "over": self.ended, "minutes": self.minutes, "phase": self.phase, "floor": self.floor, "host": self.host, "owner": self.owner,
                                 "language": self.config["meeting"]["language"],
                                 "room": {n: ("listening" if p["waiting"] else "thinking") for n, p in self.inside.items() if n != who},
                                 "lines": [{"who": l["who"], "to": l["to"], "kind": l["kind"], "text": l["text"], "at": time.strftime("%H:%M", time.localtime(l["ts"]))} for l in news],

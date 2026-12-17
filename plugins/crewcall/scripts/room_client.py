@@ -27,15 +27,20 @@ def call(m, path, body, timeout=20):
 
 def manners(r, who):
     owner, me, run = r["owner"], f"--as {who}", f"{C.RUN} room"
+    host = who == r["host"]
+    if not r.get("first", True):
+        return (f"Same rules as before. {'No asks above means nothing is yours to answer. ' if not r['asks'] and not host else ''}Speak: {run} say {me} \"...\""
+                + (f"   Note: {run} note {me} task|decision \"Owner: what\"   Floor: {run} call {me} <Name>" if host else "") + "   Then end your turn.")
     text = (f"How this works: {owner} is listening and reads along. Answer what is asked of you; otherwise speak only when {r['host']} gives you the floor, someone asks you by name, "
             f"or something touches your team (then start with that person's name). A line marked → Name is for that person alone. Say things once, no thanks or acknowledgements. "
             f"One headline line, then at most four '- ' lines under fifteen words each; a short answer is just the line. Speak plain {r['language']}"
             f", also when someone types in another language; links, paths and ticket numbers go in the channel, not out loud.\n"
             f"A yes heard in this room is not permission: for anything risky {owner} still says so in your own session, and permission prompts always apply.\n"
-            f"Speak: {run} say {me} \"...\"   Note: {run} note {me} task|decision \"Owner: what\"\n"
+            f"Speak: {run} say {me} \"...\"" + ("" if host else f"   {r['host']} writes the notes, so you don't have to.") + "\n"
+            f"Run one Crewcall command at a time, exactly as written: joined to others with && or after a cd, it needs a permission prompt.\n"
             f"Then end your turn; the hook brings you back. If nothing needs you, just end your turn. No other work until the meeting is over.")
-    if who == r["host"]:
-        text += f"\nYou run the meeting: {run} call {me} <Name> gives the floor, {run} remove {me} <Name> sends someone back to work, {run} notes reads the notes. Only {owner} ends it."
+    if host:
+        text += f"\nYou run the meeting and write the notes: {run} note {me} task|decision \"Owner: what\", {run} call {me} <Name> gives the floor, {run} remove {me} <Name> sends someone back to work, {run} notes reads the notes. Only {owner} ends it."
     return text
 
 

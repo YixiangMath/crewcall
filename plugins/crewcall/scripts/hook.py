@@ -164,7 +164,7 @@ def stop_for_meeting(config, card, st):
             reason = (f"📞 {owner}'s standup is live and you're invited. Join now: run `{run}`, as written and on its own. It shows what's been said and tells you when it's your turn. "
                       f"Leave other work until the meeting ends; the hook sends you back to it.")
             if card.get("role") in ("hub", "lead"):
-                reason += f" First get current on everyone who reports to you: their logs in {C.path('logs')} and your team's report."
+                reason += f" First get current on everyone who reports to you: read their logs in {C.path('logs')} and your team's report with your Read tool."
         else:
             reason = (f"📞 You're in {owner}'s standup. Run `{run}` now. It returns when something new is said, when it's your turn, or when the meeting ends. "
                       f"Then answer, take a note, or say nothing, and end your turn. No other work until it's over.")
