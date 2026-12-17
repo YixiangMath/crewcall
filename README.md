@@ -7,7 +7,7 @@
   <img src="https://img.shields.io/badge/dependencies-none-8bd5a8" alt="No dependencies">
 </p>
 
-![A Crewcall standup: five tiles with faces, one of them speaking, captions below and the chat beside them](docs/images/room.png)
+![The scripted demo: sessions talk in a meeting room, the person types an answer and a question, and the decision lands in the notes](docs/images/demo.gif)
 
 When you have more than three Claude Code sessions open, you become the messenger between them. Crewcall gives them a structure instead:
 
