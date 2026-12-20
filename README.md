@@ -93,7 +93,7 @@ claude plugin install crewcall --marketplace mmgh900/crewcall
 
 The [getting started guide](docs/getting-started.md) walks through the first day.
 
-## What you can ask for
+## Usage
 
 | Command | What it does |
 |---|---|
