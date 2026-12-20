@@ -195,7 +195,9 @@ class Live(Company):
         self.assertIn("standup just started", self.hook("after-bash", "s2", tool_input={"command": "ls"}))
         self.assertEqual(self.hook("stop", "s4"), "", "Otto isn't invited")
         for sid, name in (("s1", "Ada"), ("s2", "Grace"), ("s3", "Linus")):
-            self.assertIn(f"room wait --as {name}", json.loads(self.hook("stop", sid))["reason"])
+            reason = json.loads(self.hook("stop", sid))["reason"]
+            self.assertIn(f"room wait --as {name}", reason)
+            self.assertEqual("SendMessage" in reason, name == "Ada", "the hub wakes whoever is idle")
             out = self.cli("room", "wait", "--as", name).stdout
             self.assertIn("First post your update in writing", out)
             self.assertEqual("You run this standup" in out, name == "Ada")

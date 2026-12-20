@@ -18,7 +18,7 @@ DEFAULTS = {
     "owner": {"name": "Boss"},
     "folders": [],
     "teams": [],
-    "rules": {"log": True, "report": True, "autoLogCommits": True, "longTurnSeconds": 120},
+    "rules": {"log": True, "report": True, "autoLog": True, "autoLogCommits": True, "logBlocking": False, "joinHint": True, "longTurnSeconds": 120},
     "meeting": {"port": 47620, "voice": "auto", "language": "English", "maxMinutes": 45, "quietMinutes": 10, "record": False,
                 "everyoneWords": []},
 }
