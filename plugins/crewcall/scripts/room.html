@@ -250,6 +250,14 @@
 <script>
 'use strict';
 const $ = s => document.querySelector(s);
+// keep the chat pinned to the newest line while the reader is at the bottom,
+// also when the list itself shrinks (captions, keyboard, a growing textarea on phones)
+let stick = true;
+const pin = () => { const box = $('#chatLog'); if (stick) box.scrollTop = box.scrollHeight; };
+$('#chatLog').addEventListener('scroll', () => { const box = $('#chatLog'); if (box.clientHeight) stick = box.scrollHeight - box.scrollTop - box.clientHeight < 48; }, {passive: true});
+new ResizeObserver(pin).observe($('#chatLog'));
+new MutationObserver(() => requestAnimationFrame(pin)).observe($('#chatLog'), {childList: true});
+$('#chatLog').addEventListener('load', () => pin(), true);
 if (localStorage.getItem('crewcall-theme') === 'light') document.documentElement.dataset.theme = 'light';
 const key = location.hash.slice(1) || sessionStorage.getItem('crewcall') || '';
 if (location.hash) { sessionStorage.setItem('crewcall', key); history.replaceState(null, '', '/'); }
@@ -281,7 +289,7 @@ function show(l) {
   if (lines[l.id]) return;
   lines[l.id] = l;
   while (lines[since + 1]) since++;
-  const box = $('#chatLog'), div = document.createElement('div'), low = box.scrollHeight - box.scrollTop - box.clientHeight < 140;
+  const box = $('#chatLog'), div = document.createElement('div');
   if ($('#chatEmpty')) $('#chatEmpty').remove();
   if (l.kind === 'system') {
     div.className = 'sys' + (l.text.includes(' noted a ') ? ' note' : '');
@@ -292,8 +300,10 @@ function show(l) {
     div.innerHTML = `<span class="av">${face(l.who)}</span><div><div class="meta">${esc(l.who)}${l.to ? ` <span class="to">to ${esc(l.to.join(', '))}</span>` : ''}<small>${esc(l.at)}${how ? ' · ' + how : ''}</small></div><div class="text">${rich(l.text)}</div></div>`;
   }
   box.append(div);
-  if (low) box.scrollTop = box.scrollHeight;
+  if (l.who === crew.owner) stick = true;
+  pin();
 }
+
 
 const phone = matchMedia('(max-width: 820px)');
 function fit() {
