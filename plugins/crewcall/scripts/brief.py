@@ -84,7 +84,9 @@ def gather(config, now):
                 mine.append({"t": when(*map(int, m.groups()[:4]), now), "team": team_of_name(name), "who": name, "kind": kind, "text": text})
         events += mine
         last = mine[-1] if mine else None  # the file is in the order things happened
-        if last and last["kind"] == "waiting" and now - last["t"] < OPEN_DAYS * 86400:
+        card = next((c for c in people if c["name"].casefold() == name.casefold()), None)
+        answered = card and (C.load_json(C.path(".state", f"{card['sessionId']}.json")) or {}).get("turn", 0) >= last["t"] if last else False
+        if last and last["kind"] == "waiting" and not answered and now - last["t"] < OPEN_DAYS * 86400:
             waiting.append({"team": last["team"], "who": name, "text": last["text"], "t": last["t"]})
 
     for line in C.read(C.path("channel.md")).splitlines():
@@ -97,7 +99,7 @@ def gather(config, now):
         m = MINUTES.match(os.path.basename(f))
         if not m:
             continue
-        t = time.mktime(tuple(map(int, m.groups())) + (0, 0, 0, -1))
+        t = os.path.getmtime(f)  # written when the meeting ends, so a brief run during it doesn't skip its decisions
         section = ""
         for line in C.read(f).splitlines():
             if line.startswith("## "):
@@ -105,11 +107,15 @@ def gather(config, now):
             elif section in ("Decisions", "Tasks") and line.startswith("- ") and not re.match(r"^- (none|nothing)\b", line, re.I):
                 n = NOTED.match(line[2:])
                 text, who = (n.group(1), n.group(2)) if n else (line[2:], "")
-                events.append({"t": t, "team": team_of_name(who) or "hub", "who": "standup", "kind": "decided" if section == "Decisions" else "task", "text": text})
+                owner_of = re.match(r"^(\w[\w'-]*):", text)  # a task is "Linus: measure it", so it goes to Linus's team
+                team = (team_of_name(owner_of.group(1)) if owner_of and section == "Tasks" else "") or team_of_name(who) or "hub"
+                events.append({"t": t, "team": team, "who": "standup", "kind": "decided" if section == "Decisions" else "task", "text": text})
 
     for team in ["hub"] + [t["id"] for t in config["teams"]]:
         for item in waiting_in(C.read(C.path("teams", team, "report.md")), owner):
             waiting.append({"team": team, "who": "", "text": item, "t": 0})
+    for i, e in enumerate(events):
+        e["seq"] = i  # lines from the same minute keep the order they were written in
     return events, waiting
 
 
@@ -156,14 +162,14 @@ def brief(config, since, now=None, team=None, full=False, shown=()):
             out.append(f"  Waiting on {owner}")
             out += [f"  - {w['text']}" + (f" ({w['who']}, {short_time(w['t'], now)})" if w["who"] else "") for w in block["waiting"]]
         for kind, label in (("decided", "Decided"), ("task", "Tasks"), ("did", "Done"), ("post", "Posted")):
-            rows = sorted([e for e in block["events"] if e["kind"] == kind], key=lambda e: -e["t"])
+            rows = sorted([e for e in block["events"] if e["kind"] == kind], key=lambda e: (-e["t"], -e["seq"]))
             if not rows:
                 continue
             out.append(f"  {label}")
             shown = rows if full else rows[:PER_TEAM]
             out += [f"  - {short_time(e['t'], now)} {e['who']}: {e['text']}"[:240] for e in shown]
             if len(rows) > len(shown):
-                out.append(f"  - and {len(rows) - len(shown)} more: crewcall brief --team {k or 'none'}")
+                out.append(f"  - and {len(rows) - len(shown)} more: crewcall brief " + (f"--team {k}" if k else "--all"))
     quiet = [C.team_name(config, t["id"]) for t in config["teams"] if t["id"] not in teams and not team]
     if quiet:
         out += ["", "Quiet: " + ", ".join(quiet) + "."]

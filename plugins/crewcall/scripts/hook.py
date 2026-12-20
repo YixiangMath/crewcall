@@ -23,16 +23,20 @@ def block(reason):
     print(json.dumps({"decision": "block", "reason": reason}))
 
 
-# what someone says when they want this session on the crew
-JOIN_WORDS = re.compile(r"\bjoin (?:the |our |my )?(?:crew|company|crewcall)\b|/crewcall:(?:join|hire|setup)\b|\bcrewcall join\b"
-                        r"|\byou(?:'re| are) (?:the |our |my )?(?:hub|[\w-]+ lead)\b|\byou lead (?:the )?[\w-]+", re.I)
+def asked_to_join(config, prompt):
+    """the person asked this session to join: "join the crew", "you lead web", "you're the hub", /crewcall:join or :hire"""
+    teams = [re.escape(w) for t in config["teams"] for w in (t["id"], t.get("name") or "") if w]
+    team = f"(?:{'|'.join(teams)})" if teams else r"(?!x)x"
+    words = (r"\bjoin (?:the |our |my )?(?:crew|company|crewcall)\b|/crewcall:(?:join|hire)\b|\bcrewcall join\b"
+             rf"|\byou(?:'re| are) (?:the |our |my )?(?:hub|{team} lead|lead (?:of|for) (?:the )?{team})\b|\byou lead (?:the )?{team}\b")
+    return bool(re.search(words, prompt or "", re.I))
 
 
 def join_text(config, sid):
     hub = C.hub_of(C.cards())
     teams = ", ".join(f"{t['id']} ({t.get('does') or t.get('name') or ''})" for t in config["teams"]) or "none yet"
     return (f"{config['owner']['name']} runs their Claude Code sessions in this folder as a small company, {config['company']}, with the Crewcall plugin. "
-            f"You were asked to join the crew. Join first, then do what you were asked:\n"
+            f"If {config['owner']['name']} just asked this session to join the crew, join first, then do what you were asked; if not, ignore this:\n"
             f"{C.RUN} join --session {sid} --name <one first name nobody has> --team <team> --role <lead|engineer> --lead <your lead's name, if you are an engineer> "
             f"--emoji <one emoji> --task \"<what you work on, a few words>\"\n"
             f"Teams: {teams}. " + (f"The hub is {hub['name']}." if hub else "There is no hub yet: if this session coordinates the others, join with --team hub --role hub.")
@@ -87,7 +91,7 @@ def new_posts(st, card):
 def prompt(config, inp, sid, card, st):
     st["turn"] = time.time()
     if not card:
-        if JOIN_WORDS.search(inp.get("prompt") or ""):
+        if asked_to_join(config, inp.get("prompt")):
             print(join_text(config, sid))
         elif config["rules"]["joinHint"] and not st.get("hinted"):
             print(hint(config, sid))
@@ -253,7 +257,7 @@ def auto_log(config, inp, card):
     if not did:
         return False
     C.add_log(card["name"], did)
-    if question:
+    if question and card.get("role") in ("hub", "lead"):  # engineers ask their lead, not the owner
         C.add_log(card["name"], f"Waiting on {config['owner']['name']}: {question}")
     return True
 

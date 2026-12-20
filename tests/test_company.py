@@ -70,9 +70,10 @@ class Crew(Company):
         self.found()
         for words in ("Join the crew as a web engineer", "you lead web", "You're the hub", "/crewcall:join", "you are the api lead"):
             out = self.hook("prompt", "s7", prompt=words)
-            self.assertIn("You were asked to join the crew", out, words)
+            self.assertIn("asked this session to join the crew", out, words)
             self.assertIn("join --session s7", out)
-        self.assertNotIn("asked to join", self.hook("prompt", "s8", prompt="what does join do in SQL?"))
+        for words in ("what does join do in SQL?", "you lead the way here", "/crewcall:setup", "you're the best"):
+            self.assertNotIn("asked this session to join", self.hook("prompt", "s8", prompt=words), words)
 
     def test_without_the_hint_a_stranger_hears_nothing(self):
         self.found()
@@ -130,8 +131,16 @@ class Logs(Company):
         self.assertEqual(self.hook("stop", "s4", last_assistant_message=msg), "", "nothing held")
         log = self.text("logs", "Otto.md")
         self.assertIn("· The mobile menu opens on small screens now.", log)
-        self.assertIn("· Waiting on Sam: Should I also fix the footer?", log)
+        self.assertNotIn("Waiting on Sam", log, "engineers ask their lead, not Sam")
         self.assertEqual(self.hook("prompt", "s4"), "", "nothing owed")
+
+    def test_a_lead_ending_on_a_question_waits_until_sam_answers(self):
+        self.long_turn("s2")
+        self.hook("stop", "s2", last_assistant_message="Checkout is ready for review.\n\nShip it Monday or after the sale?")
+        self.assertIn("· Waiting on Sam: Ship it Monday or after the sale?", self.text("logs", "Grace.md"))
+        self.assertIn("Ship it Monday or after the sale? (Grace", self.cli("brief", "--keep").stdout)
+        self.hook("prompt", "s2", prompt="Monday")
+        self.assertNotIn("after the sale? (Grace", self.cli("brief", "--keep").stdout, "answered, even in a short turn that logged nothing")
 
     def test_without_a_message_it_reads_the_transcript(self):
         transcript = os.path.join(self.tmp.name, "t.jsonl")

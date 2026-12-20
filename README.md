@@ -11,11 +11,11 @@ When you run several Claude Code sessions for days, it gets hard to say what eac
 
 ```
 $ crewcall brief
-Since Fri 17:40 · 9 new · 2 waiting on Sam
+Since Fri 17:40 · 5 new · 1 waiting on Sam
 
 Web · Grace
   Waiting on Sam
-  - Ship the new checkout on Monday or after the sale? (Grace, Sat 10:12)
+  - Ship the new checkout on Monday or after the sale? (Grace, Sat 11:52)
   Decided
   - Sat 11:30 standup: freeze checkout on Friday
   Done
@@ -23,6 +23,8 @@ Web · Grace
   - Sat 09:58 Otto: commit shop@main 3f2a1c9 Fix the menu on iOS
 
 Api · Linus
+  Tasks
+  - Sat 11:30 standup: Linus: measure the orders page again
   Done
   - Sat 09:40 Linus: The slow orders query uses the new index; p95 is 80 ms.
 
@@ -37,7 +39,7 @@ When you want to talk it through, hold a standup. Your sessions join a meeting r
 
 ![The scripted demo: sessions talk in a meeting room, the person types an answer and a question, and the decision lands in the notes](docs/images/demo.gif)
 
-Crewcall is one Claude Code plugin. It needs Python 3.9 or newer and nothing else. It works alongside Claude Code's own cross-session messaging and agent view, and uses them to wake sessions for a standup.
+Crewcall is one Claude Code plugin. It needs Python 3.9 or newer and nothing else. It works alongside Claude Code's own cross-session messaging, which it uses to wake sessions for a standup.
 
 ## Try the demo
 
