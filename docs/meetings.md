@@ -16,7 +16,9 @@ The room runs on your computer at `127.0.0.1` and the link contains a key. Anyon
 
 ## How sessions join
 
-Invited sessions get the invitation through a Crewcall hook, either after a command they run or when their turn ends. From then on they wait in the room, hear what is said, and answer from their own context. **An idle session hears nothing** until you send it a message.
+Invited sessions get the invitation through a Crewcall hook, either after a command they run or when their turn ends. From then on they wait in the room, hear what is said, and answer from their own context.
+
+An idle session hears nothing until a message arrives. The hub wakes idle invited sessions with Claude Code's cross-session messaging (`ListAgents` and `SendMessage`, version 2.1.224 and later). Without it, the hub tells you which sessions to send any message to.
 
 ## Talking
 
@@ -40,7 +42,7 @@ Sessions can't talk over each other. One speaks at a time, your questions go fir
 
 ## Minutes
 
-`~/.crewcall/meetings/<date>.md` has who was there, decisions, tasks with a name on each, the written updates, and the transcript.
+`~/.crewcall/meetings/<date>.md` has who was there, decisions, tasks with a name on each, the written updates, and the transcript. The decisions and tasks show up in the next `crewcall brief`.
 
 Sound is not kept unless you ask: `--record`, or `"record": true` in the config. Recording needs `ffmpeg`. It includes lines made by the natural voices or the Mac's own voices; lines your browser reads aloud can't be captured.
 

@@ -1,26 +1,47 @@
 <p align="center"><img src="plugins/crewcall/.claude-plugin/icon.png" width="96" alt=""></p>
 <h1 align="center">Crewcall</h1>
-<p align="center"><b>Run your Claude Code sessions like a small company, and hold a standup with them.</b></p>
+<p align="center"><b>Know what your Claude Code sessions did, decided, and need from you.</b></p>
 <p align="center">
   <a href="https://github.com/mmgh900/crewcall/actions/workflows/ci.yml"><img src="https://github.com/mmgh900/crewcall/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-ff8a5c" alt="MIT license"></a>
   <img src="https://img.shields.io/badge/dependencies-none-8bd5a8" alt="No dependencies">
 </p>
 
+When you run several Claude Code sessions for days, it gets hard to say what each one did, what got decided, and which of them is waiting for an answer from you. Crewcall keeps that in plain Markdown files on your computer, and gives it back to you in one command:
+
+```
+$ crewcall brief
+Since Fri 17:40 · 9 new · 2 waiting on Sam
+
+Web · Grace
+  Waiting on Sam
+  - Ship the new checkout on Monday or after the sale? (Grace, Sat 10:12)
+  Decided
+  - Sat 11:30 standup: freeze checkout on Friday
+  Done
+  - Sat 10:12 Otto: The mobile menu opens on small screens now.
+  - Sat 09:58 Otto: commit shop@main 3f2a1c9 Fix the menu on iOS
+
+Api · Linus
+  Done
+  - Sat 09:40 Linus: The slow orders query uses the new index; p95 is 80 ms.
+
+Quiet: Growth.
+```
+
+The brief is read from the files, with no model, so it costs nothing. It starts where your last brief ended. In Claude Code, `/crewcall:brief` runs the same command, and the session only reads what it prints.
+
+The files come from your sessions as they work. A session that joins the crew gets a work log, and the hooks fill it: commits, pushes, and one line from the final message of each long turn. Leads keep a short report per team with what is waiting on you. Decisions from meetings are kept in the minutes.
+
+When you want to talk it through, hold a standup. Your sessions join a meeting room in your browser and answer from what they know. You type or speak, and the decisions and tasks land in the minutes, where the next brief picks them up.
+
 ![The scripted demo: sessions talk in a meeting room, the person types an answer and a question, and the decision lands in the notes](docs/images/demo.gif)
 
-When you have more than three Claude Code sessions open, you become the messenger between them. Crewcall gives them a structure instead:
-
-- **A hub, leads and engineers.** You talk to one session. It passes work to the lead who owns the area, and leads bring in engineers.
-- **One shared memory.** A board everyone reads, a work log per session, a report per team, and a channel. All plain Markdown files on your computer.
-- **Live standups.** Your sessions join a meeting room in your browser. They post updates, talk to each other, and answer you when you type or speak. You get minutes with decisions and tasks.
-- **A crew pane.** See who is here, what they did, and what is waiting on you.
-
-It's one Claude Code plugin. There is no server to run, no account, no package to install.
+Crewcall is one Claude Code plugin. It needs Python 3.9 or newer and nothing else. It works alongside Claude Code's own cross-session messaging and agent view, and uses them to wake sessions for a standup.
 
 ## Try the demo
 
-The demo is a scripted standup with a made-up company. It needs Python 3.9 or newer and nothing else. No Claude session takes part and no tokens are used.
+The demo is a scripted standup with a made-up company. No Claude session takes part and no tokens are used.
 
 ```bash
 git clone https://github.com/mmgh900/crewcall && python3 crewcall/plugins/crewcall/scripts/crewcall.py demo
@@ -52,11 +73,17 @@ claude plugin install crewcall --marketplace mmgh900/crewcall
    /crewcall:setup
    ```
 
-   It asks what to call you, which folder counts, and which teams you want. That session can become your hub.
+   It asks what to call you, which folder counts, and which teams you want. One team is a fine start. That session can become your hub, the one you talk to.
 
-2. Open more sessions in that folder as you normally would. Each one is asked to introduce itself on its first prompt: a name, a team, a lead.
+2. Bring in the sessions you want on the crew by telling them: "join the crew", or "you lead web". Nothing changes for sessions you don't ask. They get a single line saying Crewcall is there, and that's all.
 
-3. Say what you need to the hub. When you want to talk to everyone:
+3. Come back later and ask what happened:
+
+   ```
+   /crewcall:brief
+   ```
+
+4. When you want to talk to everyone:
 
    ```
    /crewcall:standup
@@ -68,13 +95,17 @@ The [getting started guide](docs/getting-started.md) walks through the first day
 
 | Command | What it does |
 |---|---|
-| `/crewcall:setup` | Sets up the company, or changes it |
+| `/crewcall:brief` | What each session did, what was decided, and what is waiting on you, since you last asked. From the files, no model |
 | `/crewcall:standup` | Starts a live meeting with the leads, everyone, or the people you name |
+| `/crewcall:setup` | Sets up the company, or changes it |
+| `/crewcall:join` | Puts this session on the crew |
 | `/crewcall:hire` | Writes a brief and brings a new session onto a team |
-| `/crewcall:report` | Tells you what got done and what is waiting on you, from the files |
+| `/crewcall:report` | A written summary with a judgement on what matters, from the same files |
 | `/crew` | Opens the crew pane |
 
-You can also just say it: "let's have a standup with Grace and Linus".
+From a terminal, `~/.crewcall/crewcall brief` prints the brief. `--since 2h`, `--all` and `--team web` look at other windows without moving your last-seen mark.
+
+You can also just say it: "catch me up", or "let's have a standup with Grace and Linus".
 
 ## Sound is optional
 
@@ -101,15 +132,15 @@ flowchart LR
   Hub & L1 & L2 <-->|hooks| Room
 ```
 
-Claude Code hooks do the joining up. When a session starts, it gets the board and the team map. On each prompt, it gets new posts from the channel. After a long turn, it is asked for one line in its log. When a standup starts, the hook brings the invited sessions into the room, and they speak from what they already know. [How it works in detail](docs/how-it-works.md).
+Claude Code hooks do the joining up, and only for sessions on the crew. When a session starts, it gets the board and the team map. On each prompt, it gets new posts from the channel. After a long turn, the hook writes a line in its log from its final message, so it never has to stop and write one. When a standup starts, the hub wakes the invited sessions with Claude Code's own messaging, and the hook brings each one into the room. [How it works in detail](docs/how-it-works.md).
 
-Outside the folders you chose, the hooks do nothing.
+Outside the folders you chose, the hooks do nothing. Inside them, a session that hasn't joined gets one line and nothing else.
 
 ## Good to know
 
-- **It costs tokens.** Every session in a standup is a live Claude Code session reading and answering. Invite the leads, not everyone, and keep it short. [What uses tokens](docs/how-it-works.md#what-uses-tokens).
-- **Your permissions still apply.** Crewcall never approves anything for you, and sessions are told that a "yes" heard in a meeting or passed on by another session is not permission.
-- **Idle sessions need a nudge.** A session joins a standup when its turn ends. If it's idle, send it any message. In the Claude desktop app the hub can do that for you.
+- **The brief is free; a standup costs tokens.** Every session in a standup is a live Claude Code session reading and answering. Invite the leads, not everyone, and keep it short. [What uses tokens](docs/how-it-works.md#what-uses-tokens).
+- **Your permissions still apply.** Crewcall never approves anything for you, and sessions are told that a "yes" heard in a meeting or passed on by another session is not permission. Log lines written by the hooks need no permission; a session running `~/.crewcall/crewcall` itself is asked, unless you allow that one command.
+- **Waking idle sessions needs Claude Code 2.1.224 or later.** Older versions can't message other sessions, so you send each idle one any message yourself.
 - **macOS and Linux.** On Windows, use WSL. It is developed on macOS; the tests also run on Linux.
 
 ## Guides
