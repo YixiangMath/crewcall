@@ -5,7 +5,20 @@
   <a href="https://github.com/mmgh900/crewcall/actions/workflows/ci.yml"><img src="https://github.com/mmgh900/crewcall/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-ff8a5c" alt="MIT license"></a>
   <img src="https://img.shields.io/badge/dependencies-none-8bd5a8" alt="No dependencies">
+  <a href="https://github.com/mmgh900/crewcall/releases"><img src="https://img.shields.io/github/v/release/mmgh900/crewcall?color=6c8cff" alt="Latest release"></a>
+  <img src="https://img.shields.io/badge/python-3.9%2B-blue" alt="Python 3.9+">
+  <a href="https://github.com/mmgh900/crewcall/stargazers"><img src="https://img.shields.io/github/stars/mmgh900/crewcall?style=flat" alt="GitHub stars"></a>
 </p>
+
+<p align="center"><img src="docs/images/demo.gif" width="860" alt="The scripted demo: sessions talk in a video-call room, the person asks a question, and the decision lands in the notes"></p>
+
+<p align="center"><a href="https://mmgheys.vercel.app/crewcall-demo"><b>Try it in your browser</b></a> (a made-up company, no install, no tokens)</p>
+
+```
+/plugin install crewcall --marketplace mmgh900/crewcall
+```
+
+`crewcall brief` costs no tokens: it reads the Markdown your hooks already wrote.
 
 When you run several Claude Code sessions for days, it gets hard to say what each one did, what got decided, and which of them is waiting for an answer from you. Crewcall keeps that in plain Markdown files on your computer, and gives it back to you in one command:
 
@@ -36,8 +49,6 @@ The brief is read from the files, with no model, so it costs nothing. It starts 
 The files come from your sessions as they work. A session that joins the crew gets a work log, and the hooks fill it: commits, pushes, and one line from the final message of each long turn. Leads keep a short report per team with what is waiting on you. Decisions from meetings are kept in the minutes.
 
 When you want to talk it through, hold a standup. Your sessions join a meeting room in your browser and answer from what they know. You type or speak, and the decisions and tasks land in the minutes, where the next brief picks them up.
-
-![The scripted demo: sessions talk in a meeting room, the person types an answer and a question, and the decision lands in the notes](docs/images/demo.gif)
 
 Crewcall is one Claude Code plugin. It needs Python 3.9 or newer and nothing else. It works alongside Claude Code's own cross-session messaging, which it uses to wake sessions for a standup.
 
@@ -154,6 +165,18 @@ Outside the folders you chose, the hooks do nothing. Inside them, a session that
 - [How it works](docs/how-it-works.md)
 - [Troubleshooting](docs/troubleshooting.md)
 
+## FAQ
+
+**What does it cost?** `crewcall brief` and the logs cost nothing: they are files and plain Python. A standup uses tokens while it runs, because every participant is a live session. Two Haiku sessions answering two questions came to about $0.04.
+
+**Does anything leave my computer?** No. The files stay in `~/.crewcall`, the meeting room runs on localhost, and the natural voices run on your Mac. Your browser's own speech recognition may use its vendor's service; [voice.md](docs/voice.md) explains.
+
+**Windows?** Only through WSL, and I haven't tried it yet. macOS and Linux are tested in CI.
+
+**Can I skip the voices?** Yes. Meetings work with captions and typing, and the brief has no sound at all.
+
+**Will it change sessions I didn't ask?** No. A session joins only when you tell it to. Others get one line saying Crewcall is there.
+
 ## Uninstall
 
 ```bash
@@ -169,3 +192,7 @@ Bug reports, ideas and pull requests are welcome: see [CONTRIBUTING.md](CONTRIBU
 ## License
 
 [MIT](LICENSE). Crewcall is an independent project and isn't affiliated with Anthropic.
+
+## Star history
+
+[![Star history](https://api.star-history.com/svg?repos=mmgh900/crewcall&type=Date)](https://star-history.com/#mmgh900/crewcall&Date)

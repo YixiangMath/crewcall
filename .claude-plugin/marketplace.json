@@ -1,12 +1,18 @@
 {
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
   "name": "crewcall",
-  "owner": { "name": "Mahdi Gheysari" },
+  "owner": {
+    "name": "Mahdi Gheysari",
+    "url": "https://github.com/mmgh900"
+  },
   "description": "Know what your Claude Code sessions did, decided, and need from you.",
   "plugins": [
     {
       "name": "crewcall",
       "source": "./plugins/crewcall",
-      "description": "Know what your Claude Code sessions did, decided, and need from you: a brief from shared work logs, with no model, and live standups you can talk in when you want to decide something together."
+      "description": "Know what your Claude Code sessions did, decided, and need from you: a brief from shared work logs, with no model, and live standups you can talk in when you want to decide something together.",
+      "category": "productivity",
+      "version": "0.2.0"
     }
   ]
 }
