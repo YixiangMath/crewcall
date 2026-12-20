@@ -14,7 +14,7 @@ argument-hint: "[what the new person should do]"
 
 ## Write the brief
 
-Someone who has seen nothing should be able to start from it:
+Someone who has seen nothing should be able to start from it. Start it with the words "Join the crew as": joining is opt-in, and those words are what makes the Crewcall hook hand the new session its join command.
 
 - who they are: a suggested name, `--team`, `--role`, `--lead`, and a short task
 - the goal, and what done looks like
@@ -25,9 +25,10 @@ Someone who has seen nothing should be able to start from it:
 ## Start the session
 
 - If you have a tool that starts sessions, use it with the brief, in the project folder.
+- If the session already exists and is idle, and you have `SendMessage`, send it the brief.
 - Otherwise give the person you work for the brief as one block to paste, with the command to open a session there: `cd <folder> && claude`.
 
-The new session's hook asks it to join. Check with `~/.crewcall/crewcall map` that it did, with the right lead.
+When the brief arrives, the new session's hook gives it the join command. Check with `~/.crewcall/crewcall map` that it joined, with the right lead.
 
 ## Let people go
 

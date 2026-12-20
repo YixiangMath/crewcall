@@ -11,7 +11,7 @@
 ## Getting work to the right person
 - {{OWNER}} → hub → the lead who owns the area → an engineer the lead picks.
 - If a request reaches you and it belongs to someone else, pass it on, say in one line who has it, and stop. Don't do it yourself.
-- To reach someone, look them up in `TEAM-MAP.md` and message the session with that title. If your Claude Code can't message other sessions, post it in the channel or ask {{OWNER}} to pass it on.
+- To reach someone, look them up in `TEAM-MAP.md` and message the session with that title (`ListAgents` finds it, `SendMessage` sends; a message also wakes an idle session). If you don't have those tools, post it in the channel or ask {{OWNER}} to pass it on.
 - Message people only when something changed or you need a decision. No "still waiting".
 
 ## Asking {{OWNER}}
@@ -22,7 +22,7 @@
 ## Writing it down
 Everything is a plain file in `{{HOME}}`.
 - `BOARD.md`: priorities and house rules. The hub owns it.
-- `logs/<Name>.md`: your work log, one line per step: `{{CLI}} log --as <Name> "what, the outcome, a link"`. Commits and pushes are added for you.
+- `logs/<Name>.md`: your work log. Commits, pushes and the outcome of each long turn (from your final message) are added for you, so end a long turn by saying plainly what you did. For anything else: `{{CLI}} log --as <Name> "what, the outcome, a link"`. Start a line with `Decided:` for a decision, or `Waiting on {{OWNER}}:` for a question only {{OWNER}} can answer; `crewcall brief` shows those to {{OWNER}}.
 - `teams/<team>/report.md`: where the team stands. The lead keeps it true: Now, Done, Waiting on {{OWNER}}, Risks.
 - `channel.md`: the company channel: `{{CLI}} post --as <Name> "something others can use"`.
 - `meetings/`: minutes of every standup.

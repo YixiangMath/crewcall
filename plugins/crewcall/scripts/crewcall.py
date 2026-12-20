@@ -79,10 +79,11 @@ def init(a):
     C.write_launcher()
     C.write(C.path("TEAM-MAP.md"), C.team_map(config))
     print(f"{a.company} is set up in {C.HOME}\n"
-          f"Sessions working under {', '.join(folders)} join from their next prompt. Nothing changes anywhere else.\n"
+          f"Sessions under {', '.join(folders)} join when you ask them to (\"join the crew\"). Nothing changes anywhere else.\n"
           f"Command for later: {C.RUN}\n"
           f"To make a session the hub: {C.RUN} join --session <its id> --name <a short name> --team hub --role hub --task \"<a few words>\"\n"
-          f"To stop the permission prompts for this one command, allow: Bash({C.CLI}:*)")
+          f"Catch up any time: {C.RUN} brief\n"
+          f"Optional, to stop the permission prompts for this one command, allow: Bash({C.CLI}:*)")
 
 
 def join(a):
@@ -202,7 +203,7 @@ def doctor(a):
     config = C.load_config()
     line(bool(config), f"company config ({raw})", "It isn't valid JSON." if os.path.exists(raw) else "Run /crewcall:setup in Claude Code.")
     if config:
-        line(bool(config["folders"]), f"folders: {', '.join(config['folders']) or 'none'}", "Add a folder to \"folders\" in config.json, or no session joins.")
+        line(bool(config["folders"]), f"folders: {', '.join(config['folders']) or 'none'}", "Add a folder to \"folders\" in config.json, or no session can join.")
         for f in config["folders"]:
             if not os.path.isdir(os.path.expanduser(f)):
                 line(False, f"folder {f}", "It doesn't exist.")
@@ -234,7 +235,7 @@ def main():
     p.add_argument("--owner", required=True, help="what sessions call you")
     p.add_argument("--owner-alias", action="append", default=[], help="another spelling of your name (repeatable)")
     p.add_argument("--company", default="My company")
-    p.add_argument("--folder", action="append", required=True, help="sessions working under this folder join the crew (repeatable)")
+    p.add_argument("--folder", action="append", required=True, help="sessions working under this folder may join the crew (repeatable)")
     p.add_argument("--team", action="append", default=[], required=True, help="id:Name:topic, topic  for example  web:Web:frontend, css (repeatable)")
     p.add_argument("--force", action="store_true", help="replace an existing config")
     p.set_defaults(run=init)

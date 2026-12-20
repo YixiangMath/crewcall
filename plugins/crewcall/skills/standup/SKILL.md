@@ -16,7 +16,7 @@ argument-hint: "[who to invite: leads, all, or names]"
 
    It opens the room in their browser and prints the link. The link carries the meeting's key, so give it to them and nobody else. Add `--record` only if they ask to keep the audio.
 
-3. Bring people in. Sessions that are working get the invitation by themselves. An idle session hears nothing until something wakes it, so if you can message other sessions, send each invited one a single line: "The standup is live. End your turn and the hook brings you in." If you can't, say which sessions are idle and ask them to send each one any message.
+3. Wake everyone invited. Sessions that are working get the invitation by themselves, but an idle session hears nothing until a message arrives. Claude Code sessions can message each other (version 2.1.224 and later): use `ListAgents` to find each invited session by its title (the team map has the titles), then `SendMessage` each one a single line: "The standup is live. End your turn and the Crewcall hook brings you in." An idle session starts a new turn when the message arrives. If you don't have those tools, say which sessions are idle and ask them to send each one any message.
 
 4. If you are invited too, end your turn. The hook puts you in the room.
 
