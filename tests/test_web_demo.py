@@ -82,3 +82,46 @@ class WebDemo(unittest.TestCase):
         for step, w, g in zip([s for s in STEPS if s[0] == "owner"], want, got["out"]):
             self.assertEqual(w, g, step[1])
         self.assertEqual(got["spoken"], [voices.spoken(t) for t in texts])
+
+
+class Photos(unittest.TestCase):
+    def test_the_page_carries_a_portrait_for_everyone_who_has_one(self):
+        people = build.data()["crew"]["people"]
+        for n, *_ in demo.CREW:
+            small = os.path.join(build.SMALL, f"{n}.jpg")
+            if os.path.isfile(small):
+                self.assertTrue(people[n]["photo"].startswith("data:image/jpeg;base64,"), n)
+            else:
+                self.assertIs(people[n]["photo"], False, n)
+            self.assertTrue(people[n]["svg"].startswith("<svg"), n)  # the drawn face stays as the fallback
+
+    def test_a_missing_portrait_falls_back_to_the_drawn_face(self):
+        tmp = tempfile.mkdtemp(prefix="crewcall-test-")
+        self.addCleanup(shutil.rmtree, tmp, True)
+        with mock.patch.object(build, "SMALL", tmp):
+            self.assertIs(build.photo("Ada"), False)
+            with open(os.path.join(tmp, "Ada.jpg"), "wb") as fh:
+                fh.write(b"\xff\xd8\xff")
+            self.assertEqual(build.photo("Ada"), "data:image/jpeg;base64,/9j/")
+
+    def test_new_portraits_are_shrunk_into_the_build(self):
+        src, small = tempfile.mkdtemp(prefix="crewcall-test-"), tempfile.mkdtemp(prefix="crewcall-test-")
+        self.addCleanup(shutil.rmtree, src, True)
+        self.addCleanup(shutil.rmtree, small, True)
+        with open(os.path.join(src, "Pip.jpg"), "wb") as fh:
+            fh.write(b"not really a jpeg")
+        with mock.patch.object(demo, "PHOTOS", src), mock.patch.object(build, "SMALL", small), mock.patch.object(build.shutil, "which", return_value=None):
+            build.shrink()
+            self.assertEqual(sorted(os.listdir(small)), ["Pip.jpg"])
+            self.assertTrue(build.photo("Pip").startswith("data:image/jpeg;base64,"))
+
+    def test_the_local_demo_copies_its_portraits(self):
+        home = tempfile.mkdtemp(prefix="crewcall-test-")
+        self.addCleanup(shutil.rmtree, home, True)
+        demo.copy_photos(home)
+        here = {f"{n}.jpg" for n, *_ in demo.CREW if os.path.isfile(os.path.join(demo.PHOTOS, f"{n}.jpg"))}
+        self.assertEqual(set(os.listdir(os.path.join(home, "photos"))), here)
+        import room_server
+        with mock.patch.object(C, "HOME", home):
+            for n in here:
+                self.assertEqual(room_server.photo_of(n[:-4]), os.path.join(home, "photos", n))

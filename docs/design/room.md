@@ -4,7 +4,21 @@ The room is where a person sits with a handful of Claude sessions for ten minute
 
 References are in [references.md](references.md). Screenshots of every state are in [shots/](shots/) (the old look is in [shots/before/](shots/before/)).
 
-## Principles
+## Current direction: a video call (December 2026)
+
+People read the room faster when it looks like the call they already sit in every day, so the layout now follows the common video-call pattern (as in Google Meet), without any of its branding. The sections further down describe the earlier Dribbble-led look; where they disagree, this section wins.
+
+- **Stage:** a dark grey page (`--page #202124`) with 16:9 tiles (`--tile #3c4043`, 12px radius) that fill it in an even grid. `fit()` picks the column count that gives the largest tile; an unfinished last row is centred.
+- **Faces:** each tile shows the person's portrait large and round in the middle, the way a call shows someone with the camera off. Portraits come from the company's `photos/` folder; the demo's are in `plugins/crewcall/scripts/demo-photos/`. Without a photo a session falls back to its drawn face, and you get your initial on a coloured circle.
+- **Speaking:** a 3px blue outline on the tile, a pulsing blue ring around the portrait, and a round audio-bars badge in the top-right corner. Three signals, so it never rests on colour alone.
+- **Name:** bottom-left, on a translucent dark label. Unusual states (thinking, up next, has the floor, on the way) sit next to the name; "listening" is the normal state and shows nothing.
+- **Bottom bar:** time and "Company · Standup" on the left; round grey buttons in the middle (talk, captions, skip) and a red pill to end; People, Chat and Notes on the right open the side card at that tab, a second press closes it. Notes shows a count, Chat a dot for unread lines.
+- **Side card:** white, 16px radius, slides in from the right. Tabs at the top, close button beside them.
+- **Captions:** a black translucent box centred above the bar: portrait, name, then the line.
+- **Phone:** tiles two by two (an odd last tile spans the row), captions above the bar, the bar holds talk, captions, skip, chat and end. The chat opens as a full-screen sheet and stays pinned to the newest line.
+- **Web demo:** `web-demo/build.py` shrinks the portraits to 256px into `web-demo/photos/` (with `sips` on a Mac) and embeds them as `data:` links, so `--check` gives the same answer on any machine.
+
+## Principles (earlier look)
 
 - **One accent.** Coral (`--accent`) means "this is happening now": the person speaking, your own name, the main button. Nothing else uses it.
 - **Status is a chip, not a colour wash.** Listening, thinking, up next and speaking each get a small pill with a dot. You can read the room from the chips alone.

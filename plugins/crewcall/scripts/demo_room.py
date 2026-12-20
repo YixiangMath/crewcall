@@ -1,7 +1,7 @@
 """crewcall demo: a pretend standup with a pretend company, so you can see the room before setting anything up.
 
 The people are scripted: no Claude session takes part and no model is called. Type a question and the right person answers."""
-import shutil, tempfile, time
+import os, shutil, tempfile, time
 
 import crewlib as C
 import voices
@@ -41,6 +41,19 @@ ANSWERS = {
     "Maya": [("worr risk block stuck", "Telling 1,200 people a date and then moving it."),
              ("visitor search seo", "About forty visitors a day come from search.\n- The launch post should double that"),
              ("", "The newsletter goes out an hour after release, so nobody lands on the old page.")]}
+
+
+# portraits of the pretend people; anyone without one gets the drawn face
+PHOTOS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "demo-photos")
+
+
+def copy_photos(home):
+    """puts the portraits where room_server.photo_of looks for them"""
+    os.makedirs(os.path.join(home, "photos"), exist_ok=True)
+    for n, *_ in CREW:
+        src = os.path.join(PHOTOS, f"{n}.jpg")
+        if os.path.isfile(src):
+            shutil.copyfile(src, os.path.join(home, "photos", f"{n}.jpg"))
 
 
 def answer(who, question):
@@ -115,6 +128,7 @@ def main(a):
     home = tempfile.mkdtemp(prefix="crewcall-demo-")
     # its own folder, so your real company never hears about the demo
     C.HOME, C.LIVE = home, f"{home}/meetings/live.json"
+    copy_photos(home)
     config = C.merged(C.DEFAULTS, COMPANY)
     config["meeting"]["quietMinutes"] = 5
     people = [{"sessionId": f"demo-{n}", "name": n, "team": t, "role": r, "lead": lead, "task": task, "emoji": e} for n, t, r, lead, task, e in CREW]

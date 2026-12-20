@@ -4,13 +4,19 @@ It is the real room.html with shim.js in front of it. The shim answers the page'
 the same people, script and answers as `crewcall demo`; this script takes them from demo_room.py, so the two stay in step.
 
   python3 web-demo/build.py           write it
-  python3 web-demo/build.py --check   fail if it is out of date (the tests run this)"""
-import json, os, sys
+  python3 web-demo/build.py --check   fail if it is out of date (the tests run this)
+
+The portraits in plugins/crewcall/scripts/demo-photos/ go into the page as data: links. They are shrunk to 256px once, with macOS
+`sips` when it is there, into web-demo/photos/, and those small copies are what the page is built from. So --check reads only
+committed files and gives the same answer on any machine."""
+import base64, json, os, shutil, subprocess, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 SCRIPTS = os.path.join(ROOT, "plugins", "crewcall", "scripts")
 OUT = os.path.join(ROOT, "docs", "web-demo", "index.html")
+SMALL = os.path.join(HERE, "photos")
+SIZE = 256
 sys.path.insert(0, SCRIPTS)
 
 import crewlib as C  # noqa: E402
@@ -23,6 +29,28 @@ YES = {"who": "Ada", "words": ["yes", "yes,", "yes.", "sure", "ok", "thursday", 
        "say": "Thursday it is. Maya, the list is yours.", "decision": "Launch on Thursday if tonight's load test passes"}
 
 
+def shrink():
+    """makes web-demo/photos/<name>.jpg from each portrait that is newer than its small copy"""
+    for n, *_ in demo.CREW:
+        src, dst = os.path.join(demo.PHOTOS, f"{n}.jpg"), os.path.join(SMALL, f"{n}.jpg")
+        if not os.path.isfile(src) or (os.path.isfile(dst) and os.path.getmtime(dst) >= os.path.getmtime(src)):
+            continue
+        os.makedirs(SMALL, exist_ok=True)
+        made = shutil.which("sips") and subprocess.run(["sips", "-Z", str(SIZE), "-s", "format", "jpeg", "-s", "formatOptions", "80", src, "--out", dst],
+                                                       capture_output=True).returncode == 0
+        if not made:
+            shutil.copyfile(src, dst)  # no way to shrink it here: the page is bigger, but it works
+
+
+def photo(name):
+    """the small portrait as a data: link, or False to draw the face"""
+    p = os.path.join(SMALL, f"{name}.jpg")
+    if not os.path.isfile(p):
+        return False
+    with open(p, "rb") as fh:
+        return "data:image/jpeg;base64," + base64.b64encode(fh.read()).decode()
+
+
 def data():
     """everything the page needs, the way room_server.py and demo_room.py set it up"""
     config = C.merged(C.DEFAULTS, demo.COMPANY)
@@ -32,7 +60,7 @@ def data():
     host = next(c["name"] for c in people if c["role"] == "hub")
     crew = {"company": config["company"], "owner": config["owner"]["name"], "ownerPhoto": False, "host": host,
             "order": [host] + [n for n in invited if n != host], "language": config["meeting"]["language"],
-            "people": {c["name"]: {"title": C.title_of(config, c), "role": c["role"], "svg": C.face(c["name"], c["role"]), "photo": False,
+            "people": {c["name"]: {"title": C.title_of(config, c), "role": c["role"], "svg": C.face(c["name"], c["role"]), "photo": photo(c["name"]),
                                    "team": [x["name"] for x in C.under(c["name"], people)]} for c in people}}
     return {"config": config, "people": people, "invited": invited, "crew": crew,
             "updates": [[n, t] for n, t in demo.UPDATES.items()], "script": [list(s) for s in demo.SCRIPT],
@@ -55,6 +83,8 @@ def page():
 
 
 def main(args):
+    if "--check" not in args:
+        shrink()
     built = page()
     if "--check" in args:
         if C.read(OUT) != built:
