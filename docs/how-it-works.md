@@ -22,7 +22,7 @@ Names, teams and who reports to whom come from the cards in `~/.crewcall/crew`.
 
 ## The brief
 
-`crewcall brief` reads `logs/`, `channel.md`, the Decisions and Tasks in `meetings/`, and the "Waiting on" section of every team report. It groups them by team, newest first, and keeps a mark per owner in `.state/brief.json` so the next brief starts where this one ended. A log line that starts with `Decided:` counts as a decision. A session's latest line that starts with `Waiting on <you>:` counts as waiting until it logs something else.
+`crewcall brief` reads `logs/`, `channel.md`, the Decisions and Tasks in `meetings/`, and the "Waiting on" section of every team report. It groups them by team, newest first, and keeps a mark per owner in `.state/brief.json` so the next brief starts where this one ended. A log line that starts with `Decided:` counts as a decision. A session's latest line that starts with `Waiting on <you>:` counts as waiting until it logs something else or you send that session a prompt. The hooks write such a line for the hub and leads when a long turn ends on a question.
 
 Log stamps keep the month, day and minute, so a brief reads a stamp from a later date than today as last year's.
 
