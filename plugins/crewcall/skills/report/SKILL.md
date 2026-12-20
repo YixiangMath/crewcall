@@ -6,9 +6,11 @@ argument-hint: "[today, this week, a team or a name]"
 
 # Say where things stand
 
+For a plain list of what happened since they last asked, `/crewcall:brief` is quicker and runs no model. This skill is for a judgement on top: what matters, and what to decide first.
+
 Read, don't ask around. Waking every session for a status costs more than it tells you.
 
-1. `~/.crewcall/crewcall map` for who is here.
+1. `~/.crewcall/crewcall map` for who is here, and `~/.crewcall/crewcall brief --keep` for what is new.
 2. In the company folder (`~/.crewcall` unless `CREWCALL_HOME` says otherwise): every `teams/*/report.md`, the recent lines of `logs/*.md` for the period they asked about, and `channel.md`.
 3. If a report is older than its team's logs, trust the logs and say the report is behind.
 

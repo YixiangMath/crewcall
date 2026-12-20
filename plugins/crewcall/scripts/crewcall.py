@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Crewcall: run your Claude Code sessions like a small company.
+"""Crewcall: know what your Claude Code sessions did, decided, and need from you.
 
+  crewcall brief     what the crew did, decided and is waiting on you for, since you last asked
   crewcall init      set up the company (the /crewcall:setup skill asks the questions and runs this)
   crewcall join      put this session on the crew, or change its card
   crewcall map       who is here and who reports to whom
@@ -167,6 +168,11 @@ def log(a):
     print("Logged.")
 
 
+def brief(a):
+    import brief as B
+    B.command(need_config(), a)
+
+
 def meeting(a):
     need_config()
     import room_server
@@ -216,6 +222,13 @@ def main():
         return room_client.main(sys.argv[2:])
     ap = argparse.ArgumentParser(prog="crewcall", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="command", metavar="command")
+
+    p = sub.add_parser("brief", help="what the crew did, decided and needs from you, since you last asked")
+    p.add_argument("--since", help="2h, 3d, today, yesterday or 2026-12-19 instead of since your last brief")
+    p.add_argument("--all", action="store_true", help="everything on file")
+    p.add_argument("--team", help="one team, in full")
+    p.add_argument("--keep", action="store_true", help="don't move your last-seen mark")
+    p.set_defaults(run=brief)
 
     p = sub.add_parser("init", help="set up the company")
     p.add_argument("--owner", required=True, help="what sessions call you")
