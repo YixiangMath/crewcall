@@ -79,7 +79,7 @@ Dark is the default. A light set exists behind `data-theme="light"` on `<html>` 
 | `--text` | `#ededf0` | `#17181c` | 16:1 on `--bg` |
 | `--muted` | `#9b9ea8` | `#5f626b` | 7:1 on `--bg`, 6.6:1 on `--surface` |
 | `--faint` | `#5c5f69` | `#a3a5ab` | icons and dividers only, never body text |
-| `--accent` | `#ff8a5c` | `#e0602f` | speaking, you, primary |
+| `--accent` | `#ff8a5c` | `#c8501f` | speaking, you, primary |
 | `--on-accent` | `#1d0f08` | `#ffffff` | text on the accent |
 | `--live` | `#5fd39a` | `#1f8f5a` | listening |
 | `--wait` | `#f0c46b` | `#a86b00` | thinking, notes |
