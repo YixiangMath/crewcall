@@ -9,12 +9,12 @@
   :root { color-scheme:dark;
     --bg:#0b0c0f; --surface:#131418; --raised:#1a1b20; --raised-2:#23242a; --line:rgb(255 255 255 / .07); --line-2:rgb(255 255 255 / .12);
     --text:#ededf0; --muted:#9b9ea8; --faint:#5c5f69; --accent:#ff8a5c; --accent-soft:rgb(255 138 92 / .16); --on-accent:#1d0f08;
-    --live:#5fd39a; --wait:#f0c46b; --danger:#d6403f; --chip:rgb(0 0 0 / .32); --glow:rgb(255 138 92 / .07);
+    --live:#5fd39a; --wait:#f0c46b; --danger:#cf3b3a; --chip:rgb(0 0 0 / .32); --glow:rgb(255 138 92 / .07);
     --sans:ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; --mono:ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
   [data-theme=light] { color-scheme:light;
     --bg:#f6f6f4; --surface:#ffffff; --raised:#efefec; --raised-2:#e6e6e2; --line:rgb(0 0 0 / .08); --line-2:rgb(0 0 0 / .14);
-    --text:#17181c; --muted:#5f626b; --faint:#a3a5ab; --accent:#c8501f; --accent-soft:rgb(200 80 31 / .14); --on-accent:#fff;
-    --live:#1f8f5a; --wait:#a86b00; --danger:#cf3a39; --chip:rgb(255 255 255 / .8); --glow:rgb(200 80 31 / .06); }
+    --text:#17181c; --muted:#5f626b; --faint:#a3a5ab; --accent:#b84a1c; --accent-soft:rgb(184 74 28 / .14); --on-accent:#fff;
+    --live:#17784b; --wait:#8a5800; --danger:#cf3a39; --chip:rgb(255 255 255 / .8); --glow:rgb(184 74 28 / .06); }
   * { box-sizing:border-box; }
   html, body { height:100%; }
   body { margin:0; background:radial-gradient(1100px 520px at 38% -12%, var(--glow), transparent 70%), var(--bg); color:var(--text); font:15px/1.5 var(--sans); overflow:hidden; -webkit-font-smoothing:antialiased; }
@@ -43,7 +43,7 @@
   #middle { display:flex; min-height:0; padding:4px 16px 0; gap:16px; }
   #floor { position:relative; flex:1; min-width:0; min-height:0; display:flex; flex-direction:column; gap:12px; }
   #stage { flex:1; min-height:0; display:flex; flex-wrap:wrap; gap:16px; align-content:center; justify-content:center; }
-  .tile { position:relative; container-type:size; width:var(--tile, 320px); aspect-ratio:16/10; border-radius:18px; display:grid; place-items:center;
+  .tile { position:relative; container-type:size; width:var(--tile, 320px); aspect-ratio:4/3; border-radius:18px; display:grid; place-items:center;
     background:linear-gradient(180deg, var(--raised), color-mix(in srgb, var(--raised) 55%, var(--bg))); border:1px solid var(--line); transition:border-color .2s, box-shadow .2s; }
   .tile.speaking { border-color:color-mix(in srgb, var(--accent) 70%, transparent); box-shadow:0 0 0 4px var(--accent-soft), 0 16px 48px -30px var(--accent); }
   .face { position:relative; width:clamp(48px, 40cqh, 132px); aspect-ratio:1; border-radius:50%; background:linear-gradient(160deg, var(--raised-2), var(--raised)); display:grid; place-items:center; box-shadow:inset 0 0 0 1px var(--line-2); margin-bottom:9cqh; font-size:clamp(20px, 16cqh, 52px); font-weight:600; color:var(--muted); }
@@ -115,7 +115,8 @@
   .person .av { width:36px; height:36px; }
   .person .name { flex:1; min-width:0; font-size:14px; font-weight:550; }
   .person small { display:block; color:var(--muted); font-size:12px; font-weight:400; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  .person .chip { background:var(--raised); }
+  .person .nm { display:flex; align-items:center; gap:8px; }
+  .person .chip { background:var(--raised); height:20px; padding:0 8px; font-size:11.5px; font-weight:500; }
   .person button { color:var(--muted); padding:5px 9px; border-radius:8px; font-size:12px; border:1px solid var(--line); }
   .person button:hover { color:var(--danger); border-color:color-mix(in srgb, var(--danger) 50%, transparent); }
   .body h2 { display:flex; align-items:center; gap:8px; font-size:12px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:.06em; margin:18px 0 8px; }
@@ -184,6 +185,7 @@
     .team { display:none; }
     #captions { height:84px; padding:0; }
     #captions:empty { display:none; }
+    #banner { position:static; transform:none; align-self:center; margin-top:6px; }
     #captions > div { padding:10px 14px 10px 10px; border-radius:14px; }
     #captions .av { width:26px; height:26px; }
     #captions .cap span { font-size:15px; line-height:22px; }
@@ -287,7 +289,7 @@ function show(l) {
   } else {
     div.className = 'msg' + (l.who === crew.owner ? ' me' : '') + (l.kind === 'written' ? ' written' : '');
     const how = {chat: '', voice: 'said', written: 'update'}[l.kind];
-    div.innerHTML = `<span class="av">${face(l.who)}</span><div><div class="meta">${l.who === crew.owner ? 'You' : esc(l.who)}${l.to ? ` <span class="to">to ${esc(l.to.join(', '))}</span>` : ''}<small>${esc(l.at)}${how ? ' · ' + how : ''}</small></div><div class="text">${rich(l.text)}</div></div>`;
+    div.innerHTML = `<span class="av">${face(l.who)}</span><div><div class="meta">${esc(l.who)}${l.to ? ` <span class="to">to ${esc(l.to.join(', '))}</span>` : ''}<small>${esc(l.at)}${how ? ' · ' + how : ''}</small></div><div class="text">${rich(l.text)}</div></div>`;
   }
   box.append(div);
   if (low) box.scrollTop = box.scrollHeight;
@@ -299,7 +301,7 @@ function fit() {
   if (phone.matches) { stage.style.removeProperty('--tile'); return; }  // a strip of faces, laid out by the page
   let best = 0;
   for (let c = 1; c <= n; c++) {
-    const rows = Math.ceil(n / c), size = Math.min((w - 16 * (c - 1)) / c, (h - 16 * (rows - 1)) / rows * 1.6);
+    const rows = Math.ceil(n / c), size = Math.min((w - 16 * (c - 1)) / c, (h - 16 * (rows - 1)) / rows * 4 / 3);
     best = Math.max(best, size);
   }
   stage.style.setProperty('--tile', Math.floor(Math.min(best, 440)) + 'px');
@@ -322,8 +324,8 @@ function draw(st) {
       <div class="face">${face(n)}</div><div class="who"><b>${n === crew.owner ? 'You' : esc(n)}</b>${chip(n)}</div></section>`;
   }).join(''));
   fit();
-  $('#people').innerHTML = names.slice(1).map(n => `<div class="person"><span class="av">${face(n)}</span><div class="name">${esc(n)}<small>${esc((crew.people[n] || {}).title)}</small></div>
-    ${chip(n)}${n in st.here && n !== crew.host ? `<button data-remove="${esc(n)}">Remove</button>` : ''}</div>`).join('');
+  $('#people').innerHTML = names.slice(1).map(n => `<div class="person"><span class="av">${face(n)}</span><div class="name"><span class="nm">${esc(n)}${chip(n)}</span><small>${esc((crew.people[n] || {}).title)}</small></div>
+    ${n in st.here && n !== crew.host ? `<button data-remove="${esc(n)}">Remove</button>` : ''}</div>`).join('');
   const kinds = kind => st.notes.filter(n => n.kind === kind);
   const list = (kind, icon, title, none) => { const all = kinds(kind); return `<h2>${title}${all.length ? ` <span class="n">${all.length}</span>` : ''}</h2>` +
     (all.length ? `<ul class="notes ${kind}">${all.map(n => `<li><svg class="i"><use href="#${icon}"/></svg><span dir="auto">${esc(n.text)}</span></li>`).join('')}</ul>` : `<p class="sys hint">${none}</p>`); };
