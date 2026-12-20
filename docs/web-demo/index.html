@@ -6,90 +6,202 @@
 <title>Standup</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23ff8a5c'/%3E%3Cpath d='M8 10h16v10H14l-4 4v-4H8z' fill='%231b1d25'/%3E%3C/svg%3E">
 <style>
-  :root { color-scheme:dark; --bg:#15171e; --panel:#1d2029; --tile:#262a36; --line:#343948; --fg:#f2f0ea; --soft:#a3a7b5; --accent:#ff8a5c; --ink:#1b1d25; --good:#8bd5a8; --wait:#f3cf7a; --bad:#e5575a; }
+  :root { color-scheme:dark;
+    --bg:#0b0c0f; --surface:#131418; --raised:#1a1b20; --raised-2:#23242a; --line:rgb(255 255 255 / .07); --line-2:rgb(255 255 255 / .12);
+    --text:#ededf0; --muted:#9b9ea8; --faint:#5c5f69; --accent:#ff8a5c; --accent-soft:rgb(255 138 92 / .16); --on-accent:#1d0f08;
+    --live:#5fd39a; --wait:#f0c46b; --danger:#cf3b3a; --chip:rgb(0 0 0 / .32); --glow:rgb(255 138 92 / .07);
+    --sans:ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; --mono:ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+  [data-theme=light] { color-scheme:light;
+    --bg:#f6f6f4; --surface:#ffffff; --raised:#efefec; --raised-2:#e6e6e2; --line:rgb(0 0 0 / .08); --line-2:rgb(0 0 0 / .14);
+    --text:#17181c; --muted:#5f626b; --faint:#a3a5ab; --accent:#b84a1c; --accent-soft:rgb(184 74 28 / .14); --on-accent:#fff;
+    --live:#17784b; --wait:#8a5800; --danger:#cf3a39; --chip:rgb(255 255 255 / .8); --glow:rgb(184 74 28 / .06); }
   * { box-sizing:border-box; }
   html, body { height:100%; }
-  body { margin:0; background:var(--bg); color:var(--fg); font:15px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; overflow:hidden; }
+  body { margin:0; background:radial-gradient(1100px 520px at 38% -12%, var(--glow), transparent 70%), var(--bg); color:var(--text); font:15px/1.5 var(--sans); overflow:hidden; -webkit-font-smoothing:antialiased; }
   button, textarea { font:inherit; color:inherit; }
-  button { cursor:pointer; border:0; }
+  button { cursor:pointer; border:0; background:none; }
   :focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
-  svg.i { width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; display:block; }
+  svg.i { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; display:block; flex:none; }
   [hidden] { display:none !important; }
+  .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
 
-  #app { height:100%; display:grid; grid-template:minmax(0, 1fr) 76px / minmax(0, 1fr); }
-  #middle { display:flex; min-height:0; padding:14px 14px 0; gap:14px; }
-  #floor { position:relative; flex:1; min-width:0; min-height:0; display:flex; flex-direction:column; gap:10px; }
-  #stage { flex:1; min-height:0; display:grid; gap:12px; align-content:center; justify-content:center; }
-  .tile { position:relative; background:var(--tile); border-radius:16px; aspect-ratio:16/10; overflow:hidden; display:grid; place-items:center; border:2px solid transparent; }
+  #app { height:100%; display:grid; grid-template-rows:56px minmax(0, 1fr) 84px; }
+
+  /* header */
+  #top { display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:12px; padding:0 16px 0 20px; }
+  #info { display:flex; align-items:center; gap:10px; min-width:0; white-space:nowrap; }
+  #info .mark { width:24px; height:24px; border-radius:7px; background:var(--accent); color:var(--on-accent); display:grid; place-items:center; flex:none; }
+  #info .mark svg { width:14px; height:14px; fill:currentColor; stroke:none; }
+  #company { font-weight:600; overflow:hidden; text-overflow:ellipsis; }
+  #info .sub { color:var(--muted); padding-inline-start:10px; border-inline-start:1px solid var(--line-2); }
+  .phase { display:inline-flex; align-items:center; gap:8px; height:30px; padding:0 14px 0 12px; border-radius:99px; background:var(--surface); border:1px solid var(--line); color:var(--muted); font-size:13px; max-width:46vw; white-space:nowrap; }
+  .phase:has(#phase:empty) { visibility:hidden; }
+  #phase { overflow:hidden; text-overflow:ellipsis; }
+  .phase .live { width:7px; height:7px; border-radius:50%; background:var(--live); box-shadow:0 0 0 3px rgb(95 211 154 / .18); flex:none; }
+
+  /* stage */
+  #middle { display:flex; min-height:0; padding:4px 16px 0; gap:16px; }
+  #floor { position:relative; flex:1; min-width:0; min-height:0; display:flex; flex-direction:column; gap:12px; }
+  #stage { flex:1; min-height:0; display:flex; flex-wrap:wrap; gap:16px; align-content:center; justify-content:center; }
+  .tile { position:relative; container-type:size; width:var(--tile, 320px); aspect-ratio:4/3; border-radius:18px; display:grid; place-items:center;
+    background:linear-gradient(180deg, var(--raised), color-mix(in srgb, var(--raised) 55%, var(--bg))); border:1px solid var(--line); transition:border-color .2s, box-shadow .2s; }
+  .tile.speaking { border-color:color-mix(in srgb, var(--accent) 70%, transparent); box-shadow:0 0 0 4px var(--accent-soft), 0 16px 48px -30px var(--accent); }
+  .face { position:relative; width:clamp(48px, 40cqh, 132px); aspect-ratio:1; border-radius:50%; background:linear-gradient(160deg, var(--raised-2), var(--raised)); display:grid; place-items:center; box-shadow:inset 0 0 0 1px var(--line-2); margin-bottom:9cqh; font-size:clamp(20px, 16cqh, 52px); font-weight:600; color:var(--muted); }
+  .face img, .m img, .av img { width:100%; height:100%; object-fit:cover; display:block; border-radius:50%; }
   .tile.away .face { opacity:.35; filter:grayscale(1); }
-  .tile.speaking { border-color:var(--accent); background:#33303a; }
-  .face { width:clamp(56px, 34%, 150px); aspect-ratio:1; border-radius:50%; overflow:hidden; display:grid; place-items:center; background:#3a3f4e; font-size:40px; transition:transform .2s; }
-  .tile.speaking .face { transform:scale(1.07); }
-  .face img, .m img, .av img { width:100%; height:100%; object-fit:cover; display:block; }
-  .who { position:absolute; left:14px; right:14px; bottom:11px; display:flex; gap:10px; align-items:baseline; }
-  .who b { font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; flex:1; }
-  .who span { font-size:13px; color:var(--soft); white-space:nowrap; }
-  .who .listening { color:var(--good); } .who .thinking { color:var(--wait); } .who .next, .who .speaking { color:var(--accent); }
-  .team { position:absolute; top:11px; left:13px; display:flex; }
-  .m { width:30px; height:30px; border-radius:50%; overflow:hidden; border:2px solid var(--tile); margin-right:-8px; background:#3a3f4e; }
-  .wave { position:absolute; top:14px; right:14px; display:none; gap:3px; align-items:center; height:20px; }
-  .tile.speaking .wave { display:flex; }
-  .wave i { width:3px; height:16px; background:var(--accent); border-radius:2px; animation:wave .9s ease-in-out infinite; }
+  .tile.speaking .face::before { content:''; position:absolute; inset:-7px; border-radius:50%; border:2px solid var(--accent); animation:breathe 2.4s ease-in-out infinite; }
+  @keyframes breathe { 50% { transform:scale(1.07); opacity:.45; } }
+  .who { position:absolute; inset-inline:14px; bottom:12px; display:flex; gap:8px; align-items:center; }
+  .who b { font-weight:560; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; flex:1; }
+  .chip { display:inline-flex; align-items:center; gap:6px; height:24px; padding:0 10px; border-radius:99px; background:var(--chip); color:var(--muted); font-size:12px; white-space:nowrap; flex:none; }
+  .chip .dot { width:6px; height:6px; border-radius:50%; background:currentColor; }
+  .chip.listening { color:var(--live); } .chip.thinking { color:var(--wait); } .chip.thinking .dot { animation:pulse 1.4s ease-in-out infinite; }
+  .chip.next { color:var(--accent); box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent); }
+  .chip.speaking { background:var(--accent); color:var(--on-accent); font-weight:600; }
+  @keyframes pulse { 50% { opacity:.3; } }
+  .wave { display:flex; gap:2px; align-items:center; height:12px; }
+  .wave i { width:2px; height:12px; background:currentColor; border-radius:1px; animation:wave .9s ease-in-out infinite; }
   .wave i:nth-child(2) { animation-delay:-.3s } .wave i:nth-child(3) { animation-delay:-.6s }
-  @keyframes wave { 50% { transform:scaleY(.35); } }
-  #captions { height:64px; display:grid; place-content:center; justify-items:center; text-align:center; font-size:18px; line-height:1.4; overflow:hidden; padding:0 12px; }
-  #captions > div { max-width:74ch; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+  @keyframes wave { 50% { transform:scaleY(.3); } }
+  .team { position:absolute; top:12px; inset-inline-start:12px; display:flex; }
+  .m { width:24px; height:24px; border-radius:50%; overflow:hidden; border:2px solid var(--raised); margin-inline-end:-7px; background:var(--raised-2); }
+
+  /* captions */
+  #captions { height:104px; flex:none; display:flex; justify-content:center; align-items:flex-start; padding:0 8px; }
   #captions.off { display:none; }
-  #captions b { color:var(--accent); font-weight:600; margin-inline-end:8px; }
-  #banner { position:absolute; top:4px; left:50%; transform:translateX(-50%); background:var(--fg); color:var(--ink); border-radius:10px; padding:7px 14px; font-size:14px; z-index:2; max-width:90%; }
+  #captions > div { display:flex; gap:12px; align-items:flex-start; width:100%; max-width:760px; background:var(--surface); border:1px solid var(--line); border-radius:16px; padding:12px 18px 13px 12px; }
+  #captions .av { width:30px; height:30px; margin-top:2px; }
+  #captions .cap { min-width:0; flex:1; }
+  #captions b { display:block; color:var(--accent); font-size:12px; font-weight:600; line-height:16px; margin-bottom:2px; }
+  #captions .cap span { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; font-size:19px; line-height:28px; unicode-bidi:plaintext; text-wrap:pretty; }
+  #banner { position:absolute; top:2px; left:50%; transform:translateX(-50%); display:flex; align-items:center; gap:8px; background:var(--surface); border:1px solid var(--line-2); color:var(--text); border-radius:99px; padding:6px 14px 6px 12px; font-size:13px; z-index:2; max-width:90%; box-shadow:0 8px 30px rgb(0 0 0 / .25); }
+  #banner::before { content:''; width:7px; height:7px; border-radius:50%; background:var(--wait); flex:none; }
 
-  #panel { width:372px; background:var(--panel); border-radius:16px; display:flex; flex-direction:column; min-height:0; }
-  #tabs { display:flex; gap:4px; padding:10px 10px 0; }
-  #tabs button { flex:1; background:none; color:var(--soft); padding:9px 6px; border-radius:10px; }
-  #tabs button[aria-selected=true] { background:var(--tile); color:var(--fg); font-weight:600; }
-  .body { flex:1; overflow:auto; padding:8px 18px 14px; overflow-wrap:anywhere; }
-  .msg { margin:15px 0; }
-  .msg .meta { font-weight:600; font-size:14px; }
-  .msg .meta small { color:var(--soft); font-weight:400; margin-inline-start:8px; font-size:13px; }
-  .msg .to { color:var(--soft); font-weight:400; }
+  /* side panel */
+  #panel { width:380px; background:var(--surface); border:1px solid var(--line); border-radius:18px; display:flex; flex-direction:column; min-height:0; }
+  #tabs { display:flex; gap:2px; margin:12px 12px 4px; padding:3px; background:var(--bg); border:1px solid var(--line); border-radius:11px; }
+  #tabs button { flex:1; height:30px; color:var(--muted); border-radius:8px; font-size:13px; font-weight:550; display:inline-flex; align-items:center; justify-content:center; gap:6px; transition:background .12s, color .12s; }
+  #tabs button:hover { color:var(--text); }
+  #tabs button[aria-selected=true] { background:var(--raised-2); color:var(--text); box-shadow:0 1px 2px rgb(0 0 0 / .2); }
+  #tabs .count { min-width:18px; height:18px; padding:0 5px; border-radius:99px; background:var(--accent-soft); color:var(--accent); font-size:11px; font-weight:650; display:inline-grid; place-items:center; font-variant-numeric:tabular-nums; }
+  .body { flex:1; overflow:auto; padding:8px 16px 12px; -webkit-mask-image:linear-gradient(transparent, #000 14px); mask-image:linear-gradient(transparent, #000 14px); overflow-wrap:anywhere; scrollbar-width:thin; scrollbar-color:var(--raised-2) transparent; }
+  .empty { color:var(--muted); font-size:13px; text-align:center; margin:40px 12px; }
+  .msg { display:grid; grid-template-columns:28px minmax(0, 1fr); gap:10px; margin:16px 0; font-size:14px; line-height:21px; }
+  .av { width:28px; height:28px; border-radius:50%; overflow:hidden; background:var(--raised-2); flex:none; display:grid; place-items:center; font-size:12px; font-weight:600; color:var(--muted); }
+  .msg .meta { display:flex; flex-wrap:wrap; align-items:baseline; gap:0 6px; font-weight:600; font-size:13px; line-height:20px; }
+  .msg .meta small { color:var(--muted); font-weight:400; font-size:12px; font-variant-numeric:tabular-nums; }
+  .msg .to { color:var(--muted); font-weight:400; }
   .msg .text, .msg .text div, .msg .text li { unicode-bidi:plaintext; text-align:start; white-space:pre-wrap; }
-  .msg .head { font-weight:500; }
-  .msg ul { margin:4px 0 0; padding-inline-start:18px; }
+  .msg .text { color:color-mix(in srgb, var(--text) 88%, var(--muted)); }
+  .msg .head { font-weight:550; color:var(--text); }
+  .msg ul { margin:4px 0 0; padding-inline-start:16px; } .msg li { margin:2px 0; } .msg li::marker { color:var(--faint); }
+  .msg li b { font-weight:600; color:var(--text); }
   .msg.me .meta { color:var(--accent); }
-  .msg.written .text { background:var(--tile); border-radius:12px; padding:10px 13px; margin-top:5px; }
-  .sys { color:var(--soft); font-size:13px; margin:12px 0; }
-  .sys.note { color:var(--wait); }
-  #chat { display:flex; align-items:flex-end; gap:6px; margin:0 12px 12px; background:var(--tile); border-radius:14px; padding:5px 5px 5px 14px; }
-  #say { flex:1; border:0; background:none; outline:none; padding:8px 0; resize:none; max-height:150px; unicode-bidi:plaintext; }
-  #say::placeholder { color:var(--soft); }
-  #chat button { background:var(--accent); color:var(--ink); width:38px; height:38px; border-radius:10px; display:grid; place-items:center; }
-  .person { display:flex; align-items:center; gap:12px; padding:9px 0; }
-  .av { width:38px; height:38px; border-radius:50%; overflow:hidden; background:#3a3f4e; flex:none; display:grid; place-items:center; }
-  .person div { flex:1; min-width:0; } .person .av { flex:none; }
-  .person small { display:block; color:var(--soft); font-size:13px; }
-  .person button { background:none; color:var(--bad); padding:6px 8px; border-radius:8px; font-size:14px; } .person button:hover { background:var(--tile); }
-  .body h2 { font-size:15px; margin:16px 0 6px; } .body ul.notes { margin:0; padding-inline-start:18px; } .notes li { margin:5px 0; }
+  .msg.written .text { background:var(--raised); border:1px solid var(--line); border-radius:12px; padding:10px 12px; margin-top:6px; }
+  .sys { color:var(--muted); font-size:12px; line-height:18px; margin:14px 0; text-align:center; }
+  .sys.note { text-align:start; color:var(--text); font-size:13px; background:color-mix(in srgb, var(--wait) 9%, transparent); border-inline-start:2px solid var(--wait); border-radius:4px 10px 10px 4px; padding:8px 12px; }
+  #chat { margin:0 12px 10px; }
+  #chat .field { display:flex; align-items:flex-end; gap:8px; background:var(--raised); border:1px solid var(--line); border-radius:14px; padding:6px 6px 6px 14px; transition:border-color .12s, box-shadow .12s; }
+  #chat .field:focus-within { border-color:color-mix(in srgb, var(--accent) 55%, transparent); box-shadow:0 0 0 3px var(--accent-soft); }
+  #say { flex:1; border:0; background:none; outline:none; padding:6px 0; resize:none; max-height:150px; font-size:14px; line-height:22px; unicode-bidi:plaintext; }
+  #say::placeholder { color:var(--muted); }
+  #chat button { background:var(--accent); color:var(--on-accent); width:34px; height:34px; border-radius:50%; display:grid; place-items:center; flex:none; transition:background .12s, color .12s; }
+  #chat button svg { width:18px; height:18px; stroke-width:2.2; }
+  #say:placeholder-shown + button { background:var(--raised-2); color:var(--muted); }
+  #chat .hint { margin:6px 4px 0; font-size:12px; color:var(--muted); }
+  #chat kbd { font:inherit; color:var(--text); }
+  .person { display:flex; align-items:center; gap:12px; padding:10px 0; border-bottom:1px solid var(--line); }
+  .person:last-child { border-bottom:0; }
+  .person .av { width:36px; height:36px; }
+  .person .name { flex:1; min-width:0; font-size:14px; font-weight:550; }
+  .person small { display:block; color:var(--muted); font-size:12px; font-weight:400; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .person .nm { display:flex; align-items:center; gap:8px; }
+  .person .chip { background:var(--raised); height:20px; padding:0 8px; font-size:11.5px; font-weight:500; }
+  .person button { color:var(--muted); padding:5px 9px; border-radius:8px; font-size:12px; border:1px solid var(--line); }
+  .person button:hover { color:var(--danger); border-color:color-mix(in srgb, var(--danger) 50%, transparent); }
+  .body h2 { display:flex; align-items:center; gap:8px; font-size:12px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:.06em; margin:18px 0 8px; }
+  .body h2 .n { color:var(--text); font-variant-numeric:tabular-nums; }
+  .notes { list-style:none; margin:0; padding:0; }
+  .notes li { display:flex; gap:10px; align-items:flex-start; padding:10px 12px; margin:6px 0; background:var(--raised); border:1px solid var(--line); border-radius:12px; font-size:14px; line-height:21px; unicode-bidi:plaintext; }
+  .notes li svg { width:18px; height:18px; margin-top:1.5px; }
+  .notes.decision svg { color:var(--live); } .notes.task svg { color:var(--wait); }
+  .body .sys.hint { text-align:start; margin:4px 0; font-size:13px; }
 
-  #bar { display:flex; align-items:center; justify-content:space-between; gap:14px; padding:0 22px; }
-  #info { flex:1; min-width:0; color:var(--soft); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } #info b { color:var(--fg); font-weight:600; margin-inline-end:10px; }
-  #controls { display:flex; gap:10px; }
-  .key { height:46px; min-width:46px; padding:0 15px; border-radius:14px; background:var(--tile); display:flex; align-items:center; gap:9px; position:relative; overflow:hidden; }
-  .key:hover { background:var(--line); }
-  .key.on { background:var(--good); color:var(--ink); }
-  .key.end { background:var(--bad); color:#fff; }
-  #level { position:absolute; left:0; bottom:0; height:3px; width:0; background:var(--ink); }
+  /* dock */
+  #bar { display:flex; align-items:center; justify-content:center; padding:0 16px; }
+  #controls { display:flex; align-items:center; gap:8px; padding:7px; background:var(--surface); border:1px solid var(--line); border-radius:99px; box-shadow:0 10px 40px -10px rgb(0 0 0 / .5); }
+  #controls .sep { width:1px; height:24px; background:var(--line-2); margin:0 4px; }
+  .key { height:44px; min-width:44px; padding:0 16px; border-radius:99px; background:var(--raised); border:1px solid var(--line); display:inline-flex; align-items:center; justify-content:center; gap:8px; position:relative; font-size:14px; font-weight:550; white-space:nowrap; transition:background .12s, color .12s, border-color .12s; }
+  .key.icon { width:44px; padding:0; }
+  .key:hover { background:var(--raised-2); }
+  .key[aria-pressed=false] { color:var(--muted); background:transparent; }
+  .key.on { background:color-mix(in srgb, var(--live) 16%, var(--raised)); color:var(--live); border-color:color-mix(in srgb, var(--live) 40%, transparent); }
+  .key.end { background:var(--danger); color:#fff; border-color:transparent; padding:0 18px; }
+  .key.end:hover { background:color-mix(in srgb, var(--danger) 88%, #fff); }
+  #top .key { height:36px; min-width:36px; width:36px; background:transparent; border-color:transparent; color:var(--muted); }
+  #top .key:hover { background:var(--raised); color:var(--text); }
+  #top .key[aria-pressed=true] { color:var(--text); }
+  #level { position:absolute; inset-inline-start:16px; bottom:6px; height:2px; width:0; max-width:calc(100% - 32px); background:currentColor; border-radius:2px; }
+  .key[data-tip]:hover::after, .key[data-tip]:focus-visible::after { content:attr(data-tip); position:absolute; bottom:calc(100% + 10px); left:50%; transform:translateX(-50%); background:var(--text); color:var(--bg); font-size:12px; font-weight:500; padding:4px 8px; border-radius:6px; white-space:nowrap; pointer-events:none; z-index:3; }
+  #top .key[data-tip]:hover::after, #top .key[data-tip]:focus-visible::after { bottom:auto; top:calc(100% + 8px); left:auto; right:0; transform:none; }
 
-  .full { position:fixed; inset:0; background:var(--bg); display:grid; place-content:center; justify-items:center; text-align:center; gap:16px; padding:24px; z-index:5; }
-  .full h1 { font-weight:600; font-size:30px; line-height:1.2; margin:0; text-wrap:balance; } .full p { color:var(--soft); margin:0; max-width:46ch; }
-  .full .row { display:flex; flex-wrap:wrap; gap:10px; justify-content:center; }
-  .full .key.go { background:var(--accent); color:var(--ink); font-weight:600; padding:0 22px; }
-  #lobbyFaces { display:flex; } #lobbyFaces .m { width:64px; height:64px; margin-right:-14px; border-color:var(--bg); border-width:4px; }
-  @media (max-width:820px) { #app { grid-template-rows:minmax(0, 1fr) 68px; } #middle { flex-direction:column; } #panel { width:auto; height:52%; } .key span { display:none; } #bar { padding:0 12px; } .team { display:none; } #captions { font-size:16px; } .tile .face { width:auto; height:54%; margin-bottom:20px; font-size:18px; } .who { left:10px; right:10px; bottom:6px; font-size:13px; } .who span:not(:empty) { font-size:0; width:8px; height:8px; border-radius:50%; background:currentColor; align-self:center; } }
+  /* lobby and the end */
+  .full { position:fixed; inset:0; background:radial-gradient(800px 420px at 50% -8%, var(--glow), transparent 70%), var(--bg); display:grid; place-content:center; justify-items:center; text-align:center; gap:14px; padding:24px; z-index:5; }
+  .full h1 { font-weight:650; font-size:30px; line-height:1.2; letter-spacing:-.02em; margin:0; text-wrap:balance; max-width:22ch; }
+  .full p { color:var(--muted); margin:0; max-width:46ch; text-wrap:pretty; }
+  .full .eyebrow { font-size:13px; color:var(--muted); display:flex; align-items:center; gap:8px; margin-top:6px; }
+  .full .eyebrow:empty { display:none; }
+  .full .row { display:flex; flex-wrap:wrap; gap:10px; justify-content:center; margin-top:10px; }
+  .full .key { height:46px; padding:0 22px; }
+  .full .key.go { background:var(--accent); color:var(--on-accent); border-color:transparent; font-weight:650; min-width:140px; }
+  .full .key.go:focus-visible { outline-color:color-mix(in srgb, var(--accent) 45%, transparent); outline-offset:3px; }
+  .full .key.go:hover { background:color-mix(in srgb, var(--accent) 88%, #fff); }
+  #lobbyFaces { display:flex; padding-inline-end:12px; margin-bottom:6px; }
+  #lobbyFaces:empty { display:none; }
+  #lobbyFaces .m { width:64px; height:64px; margin-inline-end:-12px; border:4px solid var(--bg); background:var(--raised-2); }
+  .done { width:56px; height:56px; border-radius:50%; background:var(--accent-soft); color:var(--accent); display:grid; place-items:center; margin-bottom:4px; }
+  .done svg { width:26px; height:26px; stroke-width:2.2; }
+  #overText code { display:inline-block; margin-top:10px; font:12.5px/1.5 var(--mono); color:var(--text); background:var(--raised); border:1px solid var(--line); border-radius:8px; padding:5px 10px; overflow-wrap:anywhere; }
+
+  /* phone: faces in a strip, the conversation gets the screen */
+  @media (max-width:820px) {
+    #app { grid-template-rows:52px minmax(0, 1fr) 72px; }
+    #top { padding:0 8px 0 14px; grid-template-columns:auto 1fr auto; }
+    #top .phase { justify-self:end; max-width:100%; min-width:0; }
+    #info .sub { display:none; }
+    #middle { flex-direction:column; padding:0 12px; gap:10px; }
+    #floor { flex:none; gap:8px; }
+    #stage { flex-wrap:nowrap; gap:4px; overflow-x:auto; justify-content:safe center; padding:8px 2px 0; scrollbar-width:none; }
+    .tile { aspect-ratio:auto; container-type:normal; flex:none; width:66px; display:flex; flex-direction:column; align-items:center; gap:6px; background:none; border:0; box-shadow:none !important; border-radius:0; }
+    .face { width:52px; margin:0; font-size:20px; }
+    .tile.speaking .face::before { inset:-5px; }
+    .who { position:static; justify-content:center; width:100%; }
+    .who b { flex:none; max-width:100%; font-size:12px; font-weight:550; text-align:center; }
+    .tile.speaking .who b { color:var(--accent); }
+    .tile .chip { position:absolute; top:40px; left:calc(50% + 13px); width:13px; height:13px; padding:0; gap:0; font-size:0; background:currentColor; border:2.5px solid var(--bg); }
+    .tile .chip > * { display:none; }
+    .tile .chip.speaking { background:var(--accent); }
+    .tile .chip.next { box-shadow:none; }
+    .team { display:none; }
+    #captions { height:84px; padding:0; }
+    #captions:empty { display:none; }
+    #banner { position:static; transform:none; align-self:center; margin-top:6px; }
+    #captions > div { padding:10px 14px 10px 10px; border-radius:14px; }
+    #captions .av { width:26px; height:26px; }
+    #captions .cap span { font-size:15px; line-height:22px; }
+    #panel { width:auto; flex:1; border-radius:16px; }
+    #chat .hint { display:none; }
+    #controls { gap:6px; padding:5px; }
+    .key .label { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+    #controls .key { width:44px; padding:0; }
+    #controls .sep { display:none; }
+    .key[data-tip]:hover::after { display:none; }
+  }
   @media (prefers-reduced-motion:reduce) { * { animation:none !important; transition:none !important; } }
 </style>
 <!-- Generated by web-demo/build.py from plugins/crewcall/scripts/room.html and demo_room.py. Don't edit; run the build. -->
 <meta name="description" content="Crewcall's demo standup in your browser: a made-up company that answers what you type. No install, no tokens.">
-<script>window.CREWCALL_DEMO = {"config":{"version":1,"company":"Paper Planes","owner":{"name":"You"},"folders":[],"teams":[{"id":"web","name":"Web","topics":["website","page","checkout","button","design","mobile"]},{"id":"api","name":"Api","topics":["api","database","payments","backend","speed","server"]},{"id":"growth","name":"Growth","topics":["launch","newsletter","seo","visitors","marketing","users"]}],"rules":{"log":true,"report":true,"autoLogCommits":true,"longTurnSeconds":120},"meeting":{"port":47620,"voice":"auto","language":"English","maxMinutes":45,"quietMinutes":5,"record":false,"everyoneWords":[]}},"people":[{"sessionId":"demo-Ada","name":"Ada","team":"hub","role":"hub","lead":"","task":"launch week","emoji":"🧭"},{"sessionId":"demo-Grace","name":"Grace","team":"web","role":"lead","lead":"Ada","task":"checkout redesign","emoji":"🎨"},{"sessionId":"demo-Linus","name":"Linus","team":"api","role":"lead","lead":"Ada","task":"payments","emoji":"⚙️"},{"sessionId":"demo-Maya","name":"Maya","team":"growth","role":"lead","lead":"Ada","task":"launch plan","emoji":"📣"},{"sessionId":"demo-Otto","name":"Otto","team":"web","role":"engineer","lead":"Grace","task":"mobile menu","emoji":"📱"},{"sessionId":"demo-Vera","name":"Vera","team":"api","role":"engineer","lead":"Linus","task":"load test","emoji":"🧪"},{"sessionId":"demo-Pip","name":"Pip","team":"web","role":"engineer","lead":"Grace","task":"button states","emoji":"🔘"}],"invited":["Ada","Grace","Linus","Maya"],"crew":{"company":"Paper Planes","owner":"You","ownerPhoto":false,"host":"Ada","order":["Ada","Grace","Linus","Maya"],"language":"English","people":{"Ada":{"title":"🧭 ◆ ADA HUB · launch week","role":"hub","svg":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect width=\"64\" height=\"64\" fill=\"#f2a541\" opacity=\".22\"/><path d=\"M12 64q2-14 20-14t20 14z\" fill=\"#f2a541\"/><rect x=\"16\" y=\"18\" width=\"32\" height=\"32\" rx=\"12\" fill=\"#fff7ec\"/><path d=\"M20 19l-2-10 8 5 6-8 6 8 8-5-2 10z\" fill=\"#f2c14e\"/><path d=\"M22 32q3-5 6 0M36 32q3-5 6 0\" stroke=\"#1d2433\" stroke-width=\"2.4\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M28 41h8\" stroke=\"#1d2433\" stroke-width=\"2.4\" stroke-linecap=\"round\"/><\/svg>","photo":false,"team":["Grace","Linus","Maya","Otto","Pip","Vera"]},"Grace":{"title":"🎨 GRACE WEB · LEAD · checkout redesign","role":"lead","svg":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect width=\"64\" height=\"64\" fill=\"#8f5bd7\" opacity=\".22\"/><path d=\"M12 64q2-14 20-14t20 14z\" fill=\"#8f5bd7\"/><rect x=\"16\" y=\"18\" width=\"32\" height=\"32\" rx=\"12\" fill=\"#fff7ec\"/><path d=\"M32 17v-7\" stroke=\"#1d2433\" stroke-width=\"2.4\"/><circle cx=\"32\" cy=\"8\" r=\"3.4\" fill=\"#8f5bd7\"/><circle cx=\"25\" cy=\"31\" r=\"3\" fill=\"#1d2433\"/><circle cx=\"39\" cy=\"31\" r=\"3\" fill=\"#1d2433\"/><path d=\"M28 41h8\" stroke=\"#1d2433\" stroke-width=\"2.4\" stroke-linecap=\"round\"/><\/svg>","photo":false,"team":["Otto","Pip"]},"Linus":{"title":"⚙️ LINUS API · LEAD · payments","role":"lead","svg":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect width=\"64\" height=\"64\" fill=\"#4f7cff\" opacity=\".22\"/><path d=\"M12 64q2-14 20-14t20 14z\" fill=\"#4f7cff\"/><rect x=\"16\" y=\"18\" width=\"32\" height=\"32\" rx=\"12\" fill=\"#fff7ec\"/><path d=\"M32 17v-7\" stroke=\"#1d2433\" stroke-width=\"2.4\"/><circle cx=\"32\" cy=\"8\" r=\"3.4\" fill=\"#4f7cff\"/><circle cx=\"25\" cy=\"31\" r=\"5\" fill=\"none\" stroke=\"#1d2433\" stroke-width=\"2\"/><circle cx=\"39\" cy=\"31\" r=\"5\" fill=\"none\" stroke=\"#1d2433\" stroke-width=\"2\"/><path d=\"M30 31h4\" stroke=\"#1d2433\" stroke-width=\"2\"/><circle cx=\"25\" cy=\"31\" r=\"1.6\" fill=\"#1d2433\"/><circle cx=\"39\" cy=\"31\" r=\"1.6\" fill=\"#1d2433\"/><path d=\"M27 39h10q-1 6-5 6t-5-6z\" fill=\"#1d2433\"/><\/svg>","photo":false,"team":["Vera"]},"Maya":{"title":"📣 MAYA GROWTH · LEAD · launch plan","role":"lead","svg":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect width=\"64\" height=\"64\" fill=\"#2d93ad\" opacity=\".22\"/><path d=\"M12 64q2-14 20-14t20 14z\" fill=\"#2d93ad\"/><rect x=\"16\" y=\"18\" width=\"32\" height=\"32\" rx=\"12\" fill=\"#fff7ec\"/><path d=\"M32 17v-7\" stroke=\"#1d2433\" stroke-width=\"2.4\"/><circle cx=\"32\" cy=\"8\" r=\"3.4\" fill=\"#2d93ad\"/><rect x=\"22\" y=\"28\" width=\"6\" height=\"6\" rx=\"2\" fill=\"#1d2433\"/><rect x=\"36\" y=\"28\" width=\"6\" height=\"6\" rx=\"2\" fill=\"#1d2433\"/><path d=\"M28 41h8\" stroke=\"#1d2433\" stroke-width=\"2.4\" stroke-linecap=\"round\"/><\/svg>","photo":false,"team":[]},"Otto":{"title":"📱 Otto Web › mobile menu","role":"engineer","svg":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect width=\"64\" height=\"64\" fill=\"#f2a541\" opacity=\".22\"/><path d=\"M12 64q2-14 20-14t20 14z\" fill=\"#f2a541\"/><rect x=\"16\" y=\"18\" width=\"32\" height=\"32\" rx=\"12\" fill=\"#fff7ec\"/><path d=\"M16 25q1-11 16-11t16 11q-8-6-16-6t-16 6z\" fill=\"#1d2433\"/><rect x=\"22\" y=\"28\" width=\"6\" height=\"6\" rx=\"2\" fill=\"#1d2433\"/><rect x=\"36\" y=\"28\" width=\"6\" height=\"6\" rx=\"2\" fill=\"#1d2433\"/><path d=\"M28 41h8\" stroke=\"#1d2433\" stroke-width=\"2.4\" stroke-linecap=\"round\"/><\/svg>","photo":false,"team":[]},"Vera":{"title":"🧪 Vera Api › load test","role":"engineer","svg":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect width=\"64\" height=\"64\" fill=\"#2d93ad\" opacity=\".22\"/><path d=\"M12 64q2-14 20-14t20 14z\" fill=\"#2d93ad\"/><rect x=\"16\" y=\"18\" width=\"32\" height=\"32\" rx=\"12\" fill=\"#fff7ec\"/><path d=\"M16 25q1-11 16-11t16 11q-8-6-16-6t-16 6z\" fill=\"#1d2433\"/><path d=\"M22 32q3-5 6 0M36 32q3-5 6 0\" stroke=\"#1d2433\" stroke-width=\"2.4\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M28 41h8\" stroke=\"#1d2433\" stroke-width=\"2.4\" stroke-linecap=\"round\"/><\/svg>","photo":false,"team":[]},"Pip":{"title":"🔘 Pip Web › button states","role":"engineer","svg":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect width=\"64\" height=\"64\" fill=\"#8f5bd7\" opacity=\".22\"/><path d=\"M12 64q2-14 20-14t20 14z\" fill=\"#8f5bd7\"/><rect x=\"16\" y=\"18\" width=\"32\" height=\"32\" rx=\"12\" fill=\"#fff7ec\"/><path d=\"M20 18l4-7 4 6 4-8 4 8 4-6 4 7z\" fill=\"#8f5bd7\"/><rect x=\"22\" y=\"28\" width=\"6\" height=\"6\" rx=\"2\" fill=\"#1d2433\"/><rect x=\"36\" y=\"28\" width=\"6\" height=\"6\" rx=\"2\" fill=\"#1d2433\"/><path d=\"M27 40q5 4 10 0\" stroke=\"#1d2433\" stroke-width=\"2.4\" fill=\"none\" stroke-linecap=\"round\"/><\/svg>","photo":false,"team":[]}}},"updates":[["Ada","Launch week: three of four pieces are ready\n- Done: order agreed, checkout first\n- Next: one release on Thursday\n- Needs: your yes on the launch date"],["Grace","The new checkout is ready for you to try\n- Done: one page instead of three\n- Next: Otto finishes the mobile menu today\n- People: Otto on the menu, Pip on button states"],["Linus","Payments hold up at ten times today's traffic\n- Done: retries no longer charge twice\n- Next: Vera repeats the load test tonight\n- Needs: Grace, the final checkout page"],["Maya","The newsletter is written and waiting\n- Done: 1,200 people on the list\n- Next: schedule it for launch morning\n- Needs: the launch date"]],"script":[["Ada","Morning. Updates are on your screen, so let's use the time for what's stuck.",null],["Linus","Grace, I need the final checkout page before tonight's load test. When does it stop moving?",null],["Grace","Linus, it's frozen from three o'clock. Only button colours change after that.",null],["Ada","Good. Vera runs the test at six.",["task","Vera: load test on the frozen checkout, 18:00"]],["Maya","Ada, if the test passes, can I tell the list Thursday?",null],["Ada","One question for you, then. Do we launch on Thursday if tonight's test passes?",null]],"answers":{"Ada":[["worr risk block stuck","Only the date. Everything else has a name on it."],["","That's the hub's job: I'll split it between Grace and Linus and report back tonight."]],"Grace":[["worr risk block stuck","The mobile menu. Otto has it in review, so I'll know by three."],["button colour color design","It's a small change. Pip can have it done before lunch."],["","The page is done on desktop.\n- Otto has the mobile menu in review\n- You can try it after this call"]],"Linus":[["worr risk block stuck","Nothing, if tonight's load test passes. If it doesn't, I'll say so before nine."],["fast slow speed database query","Four times faster.\n- The slow part was one query, fixed yesterday\n- Vera measures it again tonight"],["","It's safe to retry now. A payment can't be taken twice."]],"Maya":[["worr risk block stuck","Telling 1,200 people a date and then moving it."],["visitor search seo","About forty visitors a day come from search.\n- The launch post should double that"],["","The newsletter goes out an hour after release, so nobody lands on the old page."]]},"everyone":["everyone","everybody","anyone","anybody","all of you","you all","guys","team","ideas","thoughts","opinions"],"noise":["","bye","ok","okay","thank you","thank you for watching","thanks","thanks for watching","you"],"skip":"(ok(ay)?[, ]*)?(next|skip|move on|go on|next one|next please|that'?s all|no questions?|carry on)","end":"\\b(end|close|finish) (the |this )?(meeting|standup|call)\\b","goodbye":"Thanks. The minutes are saved. Talk tomorrow.","yes":{"who":"Ada","words":["yes","yes,","yes.","sure","ok","thursday","thursday."],"say":"Thursday it is. Maya, the list is yours.","decision":"Launch on Thursday if tonight's load test passes"}};</script>
+<script>window.CREWCALL_DEMO = {"config":{"version":1,"company":"Paper Planes","owner":{"name":"You"},"folders":[],"teams":[{"id":"web","name":"Web","topics":["website","page","checkout","button","design","mobile"]},{"id":"api","name":"Api","topics":["api","database","payments","backend","speed","server"]},{"id":"growth","name":"Growth","topics":["launch","newsletter","seo","visitors","marketing","users"]}],"rules":{"log":true,"report":true,"autoLog":true,"autoLogCommits":true,"logBlocking":false,"joinHint":true,"longTurnSeconds":120},"meeting":{"port":47620,"voice":"auto","language":"English","maxMinutes":45,"quietMinutes":5,"record":false,"everyoneWords":[]}},"people":[{"sessionId":"demo-Ada","name":"Ada","team":"hub","role":"hub","lead":"","task":"launch week","emoji":"🧭"},{"sessionId":"demo-Grace","name":"Grace","team":"web","role":"lead","lead":"Ada","task":"checkout redesign","emoji":"🎨"},{"sessionId":"demo-Linus","name":"Linus","team":"api","role":"lead","lead":"Ada","task":"payments","emoji":"⚙️"},{"sessionId":"demo-Maya","name":"Maya","team":"growth","role":"lead","lead":"Ada","task":"launch plan","emoji":"📣"},{"sessionId":"demo-Otto","name":"Otto","team":"web","role":"engineer","lead":"Grace","task":"mobile menu","emoji":"📱"},{"sessionId":"demo-Vera","name":"Vera","team":"api","role":"engineer","lead":"Linus","task":"load test","emoji":"🧪"},{"sessionId":"demo-Pip","name":"Pip","team":"web","role":"engineer","lead":"Grace","task":"button states","emoji":"🔘"}],"invited":["Ada","Grace","Linus","Maya"],"crew":{"company":"Paper Planes","owner":"You","ownerPhoto":false,"host":"Ada","order":["Ada","Grace","Linus","Maya"],"language":"English","people":{"Ada":{"title":"🧭 ◆ ADA HUB · launch week","role":"hub","svg":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect width=\"64\" height=\"64\" fill=\"#f2a541\" opacity=\".22\"/><path d=\"M12 64q2-14 20-14t20 14z\" fill=\"#f2a541\"/><rect x=\"16\" y=\"18\" width=\"32\" height=\"32\" rx=\"12\" fill=\"#fff7ec\"/><path d=\"M20 19l-2-10 8 5 6-8 6 8 8-5-2 10z\" fill=\"#f2c14e\"/><path d=\"M22 32q3-5 6 0M36 32q3-5 6 0\" stroke=\"#1d2433\" stroke-width=\"2.4\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M28 41h8\" stroke=\"#1d2433\" stroke-width=\"2.4\" stroke-linecap=\"round\"/><\/svg>","photo":false,"team":["Grace","Linus","Maya","Otto","Pip","Vera"]},"Grace":{"title":"🎨 GRACE WEB · LEAD · checkout redesign","role":"lead","svg":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect width=\"64\" height=\"64\" fill=\"#8f5bd7\" opacity=\".22\"/><path d=\"M12 64q2-14 20-14t20 14z\" fill=\"#8f5bd7\"/><rect x=\"16\" y=\"18\" width=\"32\" height=\"32\" rx=\"12\" fill=\"#fff7ec\"/><path d=\"M32 17v-7\" stroke=\"#1d2433\" stroke-width=\"2.4\"/><circle cx=\"32\" cy=\"8\" r=\"3.4\" fill=\"#8f5bd7\"/><circle cx=\"25\" cy=\"31\" r=\"3\" fill=\"#1d2433\"/><circle cx=\"39\" cy=\"31\" r=\"3\" fill=\"#1d2433\"/><path d=\"M28 41h8\" stroke=\"#1d2433\" stroke-width=\"2.4\" stroke-linecap=\"round\"/><\/svg>","photo":false,"team":["Otto","Pip"]},"Linus":{"title":"⚙️ LINUS API · LEAD · payments","role":"lead","svg":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect width=\"64\" height=\"64\" fill=\"#4f7cff\" opacity=\".22\"/><path d=\"M12 64q2-14 20-14t20 14z\" fill=\"#4f7cff\"/><rect x=\"16\" y=\"18\" width=\"32\" height=\"32\" rx=\"12\" fill=\"#fff7ec\"/><path d=\"M32 17v-7\" stroke=\"#1d2433\" stroke-width=\"2.4\"/><circle cx=\"32\" cy=\"8\" r=\"3.4\" fill=\"#4f7cff\"/><circle cx=\"25\" cy=\"31\" r=\"5\" fill=\"none\" stroke=\"#1d2433\" stroke-width=\"2\"/><circle cx=\"39\" cy=\"31\" r=\"5\" fill=\"none\" stroke=\"#1d2433\" stroke-width=\"2\"/><path d=\"M30 31h4\" stroke=\"#1d2433\" stroke-width=\"2\"/><circle cx=\"25\" cy=\"31\" r=\"1.6\" fill=\"#1d2433\"/><circle cx=\"39\" cy=\"31\" r=\"1.6\" fill=\"#1d2433\"/><path d=\"M27 39h10q-1 6-5 6t-5-6z\" fill=\"#1d2433\"/><\/svg>","photo":false,"team":["Vera"]},"Maya":{"title":"📣 MAYA GROWTH · LEAD · launch plan","role":"lead","svg":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect width=\"64\" height=\"64\" fill=\"#2d93ad\" opacity=\".22\"/><path d=\"M12 64q2-14 20-14t20 14z\" fill=\"#2d93ad\"/><rect x=\"16\" y=\"18\" width=\"32\" height=\"32\" rx=\"12\" fill=\"#fff7ec\"/><path d=\"M32 17v-7\" stroke=\"#1d2433\" stroke-width=\"2.4\"/><circle cx=\"32\" cy=\"8\" r=\"3.4\" fill=\"#2d93ad\"/><rect x=\"22\" y=\"28\" width=\"6\" height=\"6\" rx=\"2\" fill=\"#1d2433\"/><rect x=\"36\" y=\"28\" width=\"6\" height=\"6\" rx=\"2\" fill=\"#1d2433\"/><path d=\"M28 41h8\" stroke=\"#1d2433\" stroke-width=\"2.4\" stroke-linecap=\"round\"/><\/svg>","photo":false,"team":[]},"Otto":{"title":"📱 Otto Web › mobile menu","role":"engineer","svg":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect width=\"64\" height=\"64\" fill=\"#f2a541\" opacity=\".22\"/><path d=\"M12 64q2-14 20-14t20 14z\" fill=\"#f2a541\"/><rect x=\"16\" y=\"18\" width=\"32\" height=\"32\" rx=\"12\" fill=\"#fff7ec\"/><path d=\"M16 25q1-11 16-11t16 11q-8-6-16-6t-16 6z\" fill=\"#1d2433\"/><rect x=\"22\" y=\"28\" width=\"6\" height=\"6\" rx=\"2\" fill=\"#1d2433\"/><rect x=\"36\" y=\"28\" width=\"6\" height=\"6\" rx=\"2\" fill=\"#1d2433\"/><path d=\"M28 41h8\" stroke=\"#1d2433\" stroke-width=\"2.4\" stroke-linecap=\"round\"/><\/svg>","photo":false,"team":[]},"Vera":{"title":"🧪 Vera Api › load test","role":"engineer","svg":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect width=\"64\" height=\"64\" fill=\"#2d93ad\" opacity=\".22\"/><path d=\"M12 64q2-14 20-14t20 14z\" fill=\"#2d93ad\"/><rect x=\"16\" y=\"18\" width=\"32\" height=\"32\" rx=\"12\" fill=\"#fff7ec\"/><path d=\"M16 25q1-11 16-11t16 11q-8-6-16-6t-16 6z\" fill=\"#1d2433\"/><path d=\"M22 32q3-5 6 0M36 32q3-5 6 0\" stroke=\"#1d2433\" stroke-width=\"2.4\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M28 41h8\" stroke=\"#1d2433\" stroke-width=\"2.4\" stroke-linecap=\"round\"/><\/svg>","photo":false,"team":[]},"Pip":{"title":"🔘 Pip Web › button states","role":"engineer","svg":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect width=\"64\" height=\"64\" fill=\"#8f5bd7\" opacity=\".22\"/><path d=\"M12 64q2-14 20-14t20 14z\" fill=\"#8f5bd7\"/><rect x=\"16\" y=\"18\" width=\"32\" height=\"32\" rx=\"12\" fill=\"#fff7ec\"/><path d=\"M20 18l4-7 4 6 4-8 4 8 4-6 4 7z\" fill=\"#8f5bd7\"/><rect x=\"22\" y=\"28\" width=\"6\" height=\"6\" rx=\"2\" fill=\"#1d2433\"/><rect x=\"36\" y=\"28\" width=\"6\" height=\"6\" rx=\"2\" fill=\"#1d2433\"/><path d=\"M27 40q5 4 10 0\" stroke=\"#1d2433\" stroke-width=\"2.4\" fill=\"none\" stroke-linecap=\"round\"/><\/svg>","photo":false,"team":[]}}},"updates":[["Ada","Launch week: three of four pieces are ready\n- Done: order agreed, checkout first\n- Next: one release on Thursday\n- Needs: your yes on the launch date"],["Grace","The new checkout is ready for you to try\n- Done: one page instead of three\n- Next: Otto finishes the mobile menu today\n- People: Otto on the menu, Pip on button states"],["Linus","Payments hold up at ten times today's traffic\n- Done: retries no longer charge twice\n- Next: Vera repeats the load test tonight\n- Needs: Grace, the final checkout page"],["Maya","The newsletter is written and waiting\n- Done: 1,200 people on the list\n- Next: schedule it for launch morning\n- Needs: the launch date"]],"script":[["Ada","Morning. Updates are on your screen, so let's use the time for what's stuck.",null],["Linus","Grace, I need the final checkout page before tonight's load test. When does it stop moving?",null],["Grace","Linus, it's frozen from three o'clock. Only button colours change after that.",null],["Ada","Good. Vera runs the test at six.",["task","Vera: load test on the frozen checkout, 18:00"]],["Maya","Ada, if the test passes, can I tell the list Thursday?",null],["Ada","One question for you, then. Do we launch on Thursday if tonight's test passes?",null]],"answers":{"Ada":[["worr risk block stuck","Only the date. Everything else has a name on it."],["","That's the hub's job: I'll split it between Grace and Linus and report back tonight."]],"Grace":[["worr risk block stuck","The mobile menu. Otto has it in review, so I'll know by three."],["button colour color design","It's a small change. Pip can have it done before lunch."],["","The page is done on desktop.\n- Otto has the mobile menu in review\n- You can try it after this call"]],"Linus":[["worr risk block stuck","Nothing, if tonight's load test passes. If it doesn't, I'll say so before nine."],["fast slow speed database query","Four times faster.\n- The slow part was one query, fixed yesterday\n- Vera measures it again tonight"],["","It's safe to retry now. A payment can't be taken twice."]],"Maya":[["worr risk block stuck","Telling 1,200 people a date and then moving it."],["visitor search seo","About forty visitors a day come from search.\n- The launch post should double that"],["","The newsletter goes out an hour after release, so nobody lands on the old page."]]},"everyone":["everyone","everybody","anyone","anybody","all of you","you all","guys","team","ideas","thoughts","opinions"],"noise":["","bye","ok","okay","thank you","thank you for watching","thanks","thanks for watching","you"],"skip":"(ok(ay)?[, ]*)?(next|skip|move on|go on|next one|next please|that'?s all|no questions?|carry on)","end":"\\b(end|close|finish) (the |this )?(meeting|standup|call)\\b","goodbye":"Thanks. The minutes are saved. Talk tomorrow.","yes":{"who":"Ada","words":["yes","yes,","yes.","sure","ok","thursday","thursday."],"say":"Thursday it is. Maya, the list is yours.","decision":"Launch on Thursday if tonight's load test passes"}};</script>
 <script>
 // The demo standup with no server: room.html's requests to /api/... are answered here, in the page.
 // It is room.py and demo_room.py in JavaScript, cut down to what the demo uses. build.py puts it in front of room.html.
@@ -488,34 +600,41 @@
   <symbol id="cc" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M7 13h5M15 13h2M7 16h2M12 16h5"/></symbol>
   <symbol id="side" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M15 5v14"/></symbol>
   <symbol id="leave" viewBox="0 0 24 24"><path d="M14 4H6v16h8M10 12h11M17 8l4 4-4 4"/></symbol>
-  <symbol id="send" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="send" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
+  <symbol id="check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="ring" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5"/></symbol>
 </svg>
 
 <div id="lobby" class="full">
   <div id="lobbyFaces"></div>
+  <p class="eyebrow" id="lobbyEyebrow"></p>
   <h1 id="lobbyTitle">Opening the room…</h1>
   <p id="lobbyText"></p>
   <div class="row"><button class="key go" id="join" hidden>Join</button><button class="key" id="joinMuted" hidden>Join and type</button></div>
 </div>
-<div id="over" class="full" hidden><h1>The standup is over</h1><p id="overText"></p></div>
+<div id="over" class="full" hidden><div class="done"><svg class="i"><use href="#check"/></svg></div><h1>The standup is over</h1><p id="overText"></p></div>
 
 <div id="app">
+  <header id="top">
+    <div id="info"><span class="mark"><svg viewBox="6 8 20 18" aria-hidden="true"><path d="M8 10h16v10H14l-4 4v-4H8z"/></svg></span><b id="company">Standup</b><span class="sub">Standup</span></div>
+    <div class="phase"><i class="live"></i><span id="phase"></span></div>
+    <button class="key icon" id="sideKey" aria-pressed="true" data-tip="Hide the panel" style="justify-self:end"><svg class="i"><use href="#side"/></svg><span class="sr">Panel</span></button>
+  </header>
   <div id="middle">
-    <main id="floor"><div id="banner" role="status" hidden></div><div id="stage"></div><div id="captions"></div></main>
+    <main id="floor"><div id="banner" role="status" hidden></div><div id="stage"></div><div id="captions" aria-live="off"></div></main>
     <aside id="panel">
       <div id="tabs" role="tablist"><button role="tab" data-tab="chatLog">Chat</button><button role="tab" data-tab="notes">Notes</button><button role="tab" data-tab="people">People</button></div>
-      <div class="body" id="chatLog"></div><div class="body" id="notes" hidden></div><div class="body" id="people" hidden></div>
-      <form id="chat"><textarea id="say" rows="1" dir="auto" aria-label="Message" placeholder="Ask anyone, or everyone"></textarea><button title="Send" aria-label="Send"><svg class="i"><use href="#send"/></svg></button></form>
+      <div class="body" id="chatLog"><p class="empty" id="chatEmpty">Updates and answers show up here.</p></div><div class="body" id="notes" hidden></div><div class="body" id="people" hidden></div>
+      <form id="chat"><div class="field"><textarea id="say" rows="1" dir="auto" aria-label="Message" placeholder="Ask anyone, or everyone"></textarea><button title="Send" aria-label="Send"><svg class="i"><use href="#send"/></svg></button></div><p class="hint"><kbd>Enter</kbd> to send, <kbd>Shift</kbd>+<kbd>Enter</kbd> for a new line</p></form>
     </aside>
   </div>
   <footer id="bar">
-    <div id="info"><b id="company">Standup</b><span id="phase"></span></div>
     <div id="controls">
-      <button class="key" id="micKey" hidden><svg class="i"><use href="#mute"/></svg><span>Talk</span><i id="level"></i></button>
-      <button class="key" id="ccKey" aria-pressed="true"><svg class="i"><use href="#cc"/></svg><span>Captions</span></button>
-      <button class="key" id="skipKey"><svg class="i"><use href="#skip"/></svg><span>Skip speaker</span></button>
-      <button class="key" id="sideKey"><svg class="i"><use href="#side"/></svg><span>Panel</span></button>
-      <button class="key end" id="endKey"><svg class="i"><use href="#leave"/></svg><span>End meeting</span></button>
+      <button class="key" id="micKey" hidden><svg class="i"><use href="#mute"/></svg><span class="label">Talk</span><i id="level"></i></button>
+      <button class="key icon" id="ccKey" aria-pressed="true" data-tip="Captions"><svg class="i"><use href="#cc"/></svg><span class="sr">Captions</span></button>
+      <button class="key icon" id="skipKey" data-tip="Skip speaker"><svg class="i"><use href="#skip"/></svg><span class="sr">Skip speaker</span></button>
+      <i class="sep"></i>
+      <button class="key end" id="endKey"><svg class="i"><use href="#leave"/></svg><span class="label">End meeting</span></button>
     </div>
   </footer>
 </div>
@@ -523,6 +642,7 @@
 <script>
 'use strict';
 const $ = s => document.querySelector(s);
+if (localStorage.getItem('crewcall-theme') === 'light') document.documentElement.dataset.theme = 'light';
 const key = location.hash.slice(1) || sessionStorage.getItem('crewcall') || '';
 if (location.hash) { sessionStorage.setItem('crewcall', key); history.replaceState(null, '', '/'); }
 const api = (path, body) => fetch(path, {method: body === undefined ? 'GET' : 'POST', headers: {'X-Crewcall-Key': key, 'Content-Type': 'application/json'},
@@ -539,6 +659,9 @@ const pic = n => {
   return `<img alt="" src="${p && p.photo ? `/photo/${encodeURIComponent(n)}?k=${key}` : 'data:image/svg+xml,' + encodeURIComponent(p ? p.svg : '')}">`;
 };
 
+// a face for anyone, even a name the room has no card for
+const face = n => n === crew.owner || crew.people[n] ? pic(n) : `<span>${esc(String(n || '?')[0])}</span>`;
+
 function rich(text) {
   const rows = String(text).split(/\n+/).map(s => s.trim()).filter(Boolean);
   if (rows.length < 2) return `<div dir="auto">${esc(text)}</div>`;
@@ -551,26 +674,29 @@ function show(l) {
   lines[l.id] = l;
   while (lines[since + 1]) since++;
   const box = $('#chatLog'), div = document.createElement('div'), low = box.scrollHeight - box.scrollTop - box.clientHeight < 140;
+  if ($('#chatEmpty')) $('#chatEmpty').remove();
   if (l.kind === 'system') {
     div.className = 'sys' + (l.text.includes(' noted a ') ? ' note' : '');
     div.textContent = l.text;
   } else {
     div.className = 'msg' + (l.who === crew.owner ? ' me' : '') + (l.kind === 'written' ? ' written' : '');
     const how = {chat: '', voice: 'said', written: 'update'}[l.kind];
-    div.innerHTML = `<div class="meta">${esc(l.who)}${l.to ? ` <span class="to">to ${esc(l.to.join(', '))}</span>` : ''}<small>${esc(l.at)}${how ? ', ' + how : ''}</small></div><div class="text">${rich(l.text)}</div>`;
+    div.innerHTML = `<span class="av">${face(l.who)}</span><div><div class="meta">${esc(l.who)}${l.to ? ` <span class="to">to ${esc(l.to.join(', '))}</span>` : ''}<small>${esc(l.at)}${how ? ' · ' + how : ''}</small></div><div class="text">${rich(l.text)}</div></div>`;
   }
   box.append(div);
   if (low) box.scrollTop = box.scrollHeight;
 }
 
+const phone = matchMedia('(max-width: 820px)');
 function fit() {
   const stage = $('#stage'), n = stage.querySelectorAll('.tile').length, w = stage.clientWidth, h = stage.clientHeight;
-  let cols = 1, best = 0;
+  if (phone.matches) { stage.style.removeProperty('--tile'); return; }  // a strip of faces, laid out by the page
+  let best = 0;
   for (let c = 1; c <= n; c++) {
-    const rows = Math.ceil(n / c), size = Math.min((w - 12 * (c - 1)) / c, (h - 12 * (rows - 1)) / rows * 1.6);
-    if (size > best) { best = size; cols = c; }
+    const rows = Math.ceil(n / c), size = Math.min((w - 16 * (c - 1)) / c, (h - 16 * (rows - 1)) / rows * 4 / 3);
+    best = Math.max(best, size);
   }
-  stage.style.gridTemplateColumns = `repeat(${cols}, ${Math.floor(best)}px)`;
+  stage.style.setProperty('--tile', Math.floor(Math.min(best, 440)) + 'px');
 }
 
 function draw(st) {
@@ -579,22 +705,24 @@ function draw(st) {
   drawn = now;
   const cur = st.current && st.current.who;
   const status = n => n === cur ? ['speaking', 'speaking'] : n === crew.owner ? ['', ''] : st.queued.includes(n) ? ['next', 'up next'] :
-    n in st.here ? (st.floor === n ? ['next', 'has the floor'] : [st.here[n], st.here[n]]) : st.removed.includes(n) ? ['', 'sent back to work'] : ['', 'on the way'];
+    n in st.here ? (st.floor === n ? ['next', 'has the floor'] : [st.here[n], st.here[n]]) : st.removed.includes(n) ? ['away', 'sent back to work'] : ['away', 'on the way'];
+  const chip = n => { const [cls, word] = status(n); return word ? `<span class="chip ${esc(cls)}">${cls === 'speaking' ? '<span class="wave"><i></i><i></i><i></i></span>' : '<i class="dot"></i>'}${esc(word)}</span>` : ''; };
   const names = [crew.owner, ...crew.order, ...Object.keys(st.here).filter(n => !crew.order.includes(n))];
   $('#stage').querySelectorAll('.tile').forEach(t => t.remove());
   $('#stage').insertAdjacentHTML('afterbegin', names.map(n => {
-    const p = crew.people[n] || {team: []}, [cls, word] = status(n);
+    const p = crew.people[n] || {team: []};
     return `<section class="tile ${n === cur ? 'speaking' : ''} ${n === crew.owner || n in st.here ? '' : 'away'}">
       ${p.team.length && p.role !== 'hub' ? `<div class="team" title="Team: ${esc(p.team.join(', '))}">${p.team.slice(0, 7).map(m => `<span class="m">${pic(m)}</span>`).join('')}</div>` : ''}
-      <div class="wave"><i></i><i></i><i></i></div><div class="face">${pic(n)}</div><div class="who"><b>${n === crew.owner ? 'You' : esc(n)}</b><span class="${cls}">${esc(word)}</span></div></section>`;
+      <div class="face">${face(n)}</div><div class="who"><b>${n === crew.owner ? 'You' : esc(n)}</b>${chip(n)}</div></section>`;
   }).join(''));
   fit();
-  $('#people').innerHTML = names.slice(1).map(n => `<div class="person"><span class="av">${pic(n)}</span><div>${esc(n)}<small>${esc(crew.people[n].title)}</small></div>
+  $('#people').innerHTML = names.slice(1).map(n => `<div class="person"><span class="av">${face(n)}</span><div class="name"><span class="nm">${esc(n)}${chip(n)}</span><small>${esc((crew.people[n] || {}).title)}</small></div>
     ${n in st.here && n !== crew.host ? `<button data-remove="${esc(n)}">Remove</button>` : ''}</div>`).join('');
-  const list = kind => st.notes.filter(n => n.kind === kind).map(n => `<li dir="auto">${esc(n.text)}</li>`).join('');
-  $('#notes').innerHTML = `<h2>Decisions</h2>${list('decision') ? `<ul class="notes">${list('decision')}</ul>` : '<p class="sys">Decisions show up here as they are made.</p>'}
-    <h2>Tasks</h2>${list('task') ? `<ul class="notes">${list('task')}</ul>` : '<p class="sys">Tasks show up here with a name on each.</p>'}`;
-  document.querySelector('[data-tab=notes]').textContent = st.notes.length ? `Notes (${st.notes.length})` : 'Notes';
+  const kinds = kind => st.notes.filter(n => n.kind === kind);
+  const list = (kind, icon, title, none) => { const all = kinds(kind); return `<h2>${title}${all.length ? ` <span class="n">${all.length}</span>` : ''}</h2>` +
+    (all.length ? `<ul class="notes ${kind}">${all.map(n => `<li><svg class="i"><use href="#${icon}"/></svg><span dir="auto">${esc(n.text)}</span></li>`).join('')}</ul>` : `<p class="sys hint">${none}</p>`); };
+  $('#notes').innerHTML = list('decision', 'check', 'Decisions', 'Decisions show up here as they are made.') + list('task', 'ring', 'Tasks', 'Tasks show up here with a name on each.');
+  document.querySelector('[data-tab=notes]').innerHTML = st.notes.length ? `Notes <span class="count">${st.notes.length}</span>` : 'Notes';
 }
 
 function banner(text) { $('#banner').textContent = text || ''; $('#banner').hidden = !text; }
@@ -615,7 +743,8 @@ async function poll() {
       if (st.current.speak && joined) speakHere(st.current);
     } else if (!st.current) { audio.pause(); hushHere(); }
     const line = st.current && lines[st.current.id];
-    $('#captions').innerHTML = !line ? '' : `<div><b>${esc(line.who)}</b><span dir="auto">${esc(line.text.replace(/\n+[-•]?\s*/g, ' · '))}</span></div>`;
+    const said = !line ? '' : `<div><span class="av">${face(line.who)}</span><div class="cap"><b>${esc(line.who)}</b><span dir="auto">${esc(line.text.replace(/\n+[-•]?\s*/g, ' · '))}</span></div></div>`;
+    if ($('#captions').dataset.said !== said) { $('#captions').innerHTML = said; $('#captions').dataset.said = said; }
     if (st.ended) return finish(st.minutes ? `The minutes are in ${st.minutes}` : 'Nobody said anything, so there are no minutes.');
   } catch (e) {
     if (++failed > 8) return finish('The room has closed.');
@@ -623,7 +752,14 @@ async function poll() {
   setTimeout(poll, 300);
 }
 
-function finish(text) { if (over) return; over = true; stopMic(); hushHere(); $('#overText').textContent = text; $('#over').hidden = false; }
+function finish(text) {
+  if (over) return;
+  over = true; stopMic(); hushHere();
+  const where = text.match(/^The minutes are in (.+)$/), box = $('#overText');
+  if (where) { box.textContent = 'The minutes are saved in'; const code = document.createElement('code'); code.textContent = where[1]; box.append(document.createElement('br'), code); }
+  else box.textContent = text;
+  $('#over').hidden = false;
+}
 
 async function boot() {
   try { crew = await api('/api/crew'); } catch (e) {
@@ -633,6 +769,7 @@ async function boot() {
   }
   document.title = `Standup · ${crew.company}`;
   $('#company').textContent = crew.company;
+  $('#lobbyEyebrow').textContent = `${crew.company} · Standup`;
   $('#lobbyFaces').innerHTML = crew.order.slice(0, 6).map(n => `<span class="m">${pic(n)}</span>`).join('');
   const names = crew.order;
   $('#lobbyTitle').textContent = `${names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names.at(-1) + ' are' : names[0] + ' is'} invited`;
@@ -653,12 +790,13 @@ $('#say').oninput = grow;
 $('#say').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('#chat').requestSubmit(); } };
 $('#chat').onsubmit = e => { e.preventDefault(); const text = $('#say').value.trim(); if (text) { $('#say').value = ''; grow(); tell('/api/chat', {text}); } };
 $('#people').onclick = e => { const who = e.target.dataset.remove; if (who && confirm(`Send ${who} back to their own work?`)) tell('/api/owner-remove', {who}); };
-$('#ccKey').onclick = () => { captions = !captions; $('#captions').classList.toggle('off', !captions); fit(); $('#ccKey').setAttribute('aria-pressed', captions); $('#ccKey').style.opacity = captions ? 1 : .5; };
+$('#ccKey').onclick = () => { captions = !captions; $('#captions').classList.toggle('off', !captions); fit(); $('#ccKey').setAttribute('aria-pressed', captions); $('#ccKey').dataset.tip = captions ? 'Captions' : 'Captions are off'; };
 $('#skipKey').onclick = () => { if (speaker !== crew.host) { audio.pause(); hushHere(); } tell('/api/next'); };
-$('#sideKey').onclick = () => { $('#panel').hidden = !$('#panel').hidden; fit(); };
+$('#sideKey').onclick = () => { const hide = !$('#panel').hidden; $('#panel').hidden = hide; $('#sideKey').setAttribute('aria-pressed', !hide); $('#sideKey').dataset.tip = hide ? 'Show the panel' : 'Hide the panel'; fit(); };
 $('#endKey').onclick = () => { if (confirm('End the standup for everyone? The minutes are written first.')) tell('/api/end'); };
 $('#micKey').onclick = () => ears ? stopMic() : crew.hears ? startMic() : startBrowserMic();
 addEventListener('resize', fit);
+phone.addEventListener('change', fit);
 
 // The system's own voices. Only ones that run on this computer: some browsers add voices that send the text to a server.
 const novelty = /^(Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Good News|Jester|Organ|Superstar|Trinoids|Whisper|Wobble|Zarvox)\b/;
