@@ -4,13 +4,15 @@
 #   "mlx-audio==0.6.9",
 #   "mlx==0.32.5",
 #   "misaki[en]==0.9.4",
+#   "torch==2.15.0",
 #   "en-core-web-sm @ https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl",
 # ]
 # ///
 """Crewcall's natural voices and ears: Kokoro speaks, Whisper listens, all on this Mac (Apple silicon, through MLX).
 
 Started by a meeting with `uv run --script`, stopped with it. Listens on 127.0.0.1 only and wants the meeting's key on
-every request. Versions are pinned: one mlx-audio release produced silence, so upgrade on purpose and listen.
+every request. Versions are pinned: one mlx-audio release produced silence, and torch 2.16 dropped torch.jit.script, which
+spaCy's curated-transformers (pulled in by misaki) still uses. Upgrade on purpose and listen.
 
   voice_server.py --prepare    download the packages and models, say a word, quit
   voice_server.py PORT         serve: GET /health, POST /speak {"text","voice","speed"} -> wav, POST /transcribe (16 kHz mono wav) -> {"text"}"""

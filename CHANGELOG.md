@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.0
+
+- `crewcall voice install` works again: torch is pinned to 2.15.0, because torch 2.16 removed `torch.jit.script`, which the English text front end still needs
+
 ## 0.1.0
 
 The first release.
