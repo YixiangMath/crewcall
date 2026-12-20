@@ -32,21 +32,22 @@ References are in [references.md](references.md). Screenshots of every state are
 │   │ Four times faster. · The slow …    │   │ └──────────────┘ │
 │   └───────────────────────────────────┘   │                  │
 ├───────────────────────────────────────────┴──────────────────┤
-│                 (Talk) (cc) (skip)   [ End ]                  │  dock 76px
+│                 (Talk) (cc) (skip)   [ End ]                  │  dock 84px
 └──────────────────────────────────────────────────────────────┘
 ```
 
 - Header: brand mark, company name, the word "Standup" in muted grey. The phase (`#phase`) sits in the middle as a pill with a live dot. The panel toggle is on the right, where the panel is.
-- Stage: tiles in a grid sized by `fit()` (16px gaps, 16:10 tiles, never wider than 440px so five people don't turn into billboards).
-- Captions: a card under the stage, max 760px wide, two lines at most. The space is kept when nobody talks so the tiles never jump.
-- Side panel: 380px, its own surface with a 1px border and 16px radius.
+- Stage: tiles wrap in centred rows sized by `fit()` (16px gaps, 4:3 tiles, never wider than 440px so five people don't turn into billboards). An unfinished last row is centred.
+- Captions: a card under the stage, max 760px wide, two lines at most. On desktop the space is kept when nobody talks so the tiles never jump.
+- Side panel: 380px, its own surface with a 1px border and 18px radius. The top of the scrolling log fades out under the tabs.
 - Dock: centred. Talk is a labelled pill because its label changes (Talk, Listening, Waiting). Captions and Skip are round icon buttons with tooltips. End is a red pill.
 
 ### Phone (390 x 844)
 
 - Header shrinks to the company name and the phase pill.
-- The stage becomes one horizontal strip of 56px faces with names under them. The speaking ring and status dot still show. It scrolls sideways if the team is large.
-- Captions become a compact card under the strip.
+- The stage becomes one horizontal strip of 52px faces with names under them. The speaking ring and status dot still show. It scrolls sideways if the team is large.
+- Captions become a compact card under the strip, and the card goes away while nobody talks.
+- The banner (voices warming up, the room closing) sits in the flow above the strip so it never covers a face.
 - The panel fills the rest of the screen. Tabs and composer stay the same.
 - The dock keeps icons only, End included, each 44px so they are easy to hit.
 
@@ -54,16 +55,18 @@ References are in [references.md](references.md). Screenshots of every state are
 
 System font stack (SF Pro on a Mac, Segoe UI on Windows): the page loads nothing from outside, and the server's content policy blocks web fonts anyway.
 
-| Token | Size / line | Use |
-|---|---|---|
-| `--t-xs` | 12 / 16 | chip labels, timestamps, hints |
-| `--t-sm` | 13 / 18 | secondary text, people titles, system lines |
-| `--t-md` | 14 / 21 | chat and notes |
-| `--t-base` | 15 / 22 | buttons, tile names |
-| `--t-cap` | 19 / 28 | captions (16 on a phone) |
-| `--t-h1` | 30 / 36 | lobby and ended titles, -0.02em tracking |
+| Size / line | Use |
+|---|---|
+| 12 / 16-18 | chip labels, timestamps, hints, system lines, section labels (caps, +0.06em) |
+| 13 / 18-20 | names in the chat, tabs, phase pill, banner |
+| 14 / 21 | chat, notes, people, composer, dock buttons |
+| 15 / 22 | page default, tile names |
+| 19 / 28 | captions (15 / 22 on a phone) |
+| 30 / 36 | lobby and ended titles, -0.02em tracking |
 
-Weights: 400 body, 550 names and buttons, 650 titles. Times use tabular figures.
+Sizes are written straight into the rules; there are few enough that size tokens would add nothing.
+
+Weights: 400 body, 550 to 560 names and buttons, 600 to 650 titles and the main button. Times use tabular figures.
 
 ## Colour
 
@@ -76,21 +79,21 @@ Dark is the default. A light set exists behind `data-theme="light"` on `<html>` 
 | `--raised` | `#1a1b20` | `#efefec` | tiles, inputs, chips |
 | `--raised-2` | `#23242a` | `#e6e6e2` | hover |
 | `--line` | `rgb(255 255 255 / .07)` | `rgb(0 0 0 / .08)` | borders |
-| `--text` | `#ededf0` | `#17181c` | 16:1 on `--bg` |
-| `--muted` | `#9b9ea8` | `#5f626b` | 7:1 on `--bg`, 6.6:1 on `--surface` |
+| `--text` | `#ededf0` | `#17181c` | 16.7:1 / 16.4:1 on `--bg` |
+| `--muted` | `#9b9ea8` | `#5f626b` | dark 7.3:1 on `--bg`, 6.4:1 on `--raised`; light 5.6:1 and 5.3:1 |
 | `--faint` | `#5c5f69` | `#a3a5ab` | icons and dividers only, never body text |
-| `--accent` | `#ff8a5c` | `#c8501f` | speaking, you, primary |
-| `--on-accent` | `#1d0f08` | `#ffffff` | text on the accent |
-| `--live` | `#5fd39a` | `#1f8f5a` | listening |
-| `--wait` | `#f0c46b` | `#a86b00` | thinking, notes |
-| `--danger` | `#d6403f` | `#cf3a39` | End (white text, 4.6:1) |
+| `--accent` | `#ff8a5c` | `#b84a1c` | speaking, you, primary. 7.9:1 / 5.2:1 on `--surface` |
+| `--on-accent` | `#1d0f08` | `#ffffff` | text on the accent, 8.0:1 / 5.2:1 |
+| `--live` | `#5fd39a` | `#17784b` | listening. 10.0:1 / 5.3:1 on a chip |
+| `--wait` | `#f0c46b` | `#8a5800` | thinking, notes. 11.4:1 / 5.9:1 on a chip |
+| `--danger` | `#cf3b3a` | `#cf3a39` | End, with white text at 4.8:1 / 4.9:1 |
 
 ## Avatars
 
 - Session faces stay pictures (`<img>`), never inline markup: the page draws a card's SVG as an image so it can't run anything.
-- Tile avatar: a circle 38% of the tile height (64 to 132px) with a 1px inner ring.
+- Tile avatar: a circle 40% of the tile height (48 to 132px) with a 1px inner ring.
 - You: your photo, or your initial on a neutral gradient.
-- Team members of a lead: up to seven 22px faces overlapped in the tile's top-left corner.
+- Team members of a lead: up to seven 24px faces overlapped in the tile's top-left corner.
 - Away (on the way, sent back to work): the face at 35% opacity in greyscale.
 
 ## Speaking indicator
@@ -105,7 +108,7 @@ Other chips: listening (green dot), thinking (amber dot that pulses), up next an
 
 ## Captions
 
-Card on `--surface` with a 1px border, 16px radius, 14px padding. A 28px face, the speaker's name in accent (12px, 600), then the line at `--t-cap`, clamped to two lines. Bullets in an answer are joined with " · ". The Captions button hides the card (`.off`) and gives the stage the room.
+Card on `--surface` with a 1px border, 16px radius, 12px padding. A 30px face, the speaker's name in accent (12px, 600), then the line at 19 / 28, clamped to two lines. Bullets in an answer are joined with " · ". The Captions button hides the card (`.off`) and gives the stage the room.
 
 ## Side panel
 
@@ -115,7 +118,7 @@ Card on `--surface` with a 1px border, 16px radius, 14px padding. A 28px face, t
 - System lines: centred 12px muted text.
 - Noted decisions and tasks: an amber-edged card so they stand out in the log.
 - Notes tab: "Decisions" and "Tasks" with counts; each item is a row with a check mark (decision) or an open circle (task). Empty sections say what will appear there.
-- People: face, name, title, the same status chip as the tile, and a quiet Remove button.
+- People: face, name with the same status chip as the tile, the title underneath, and a quiet Remove button.
 
 ## Composer
 
@@ -135,7 +138,7 @@ Only three things move: the speaking ring, the speaking bars and the thinking do
 
 ## Accessibility
 
-- Body text is at least 4.5:1 everywhere, chips 4.5:1 against their own background.
+- Text is at least 4.5:1 against what it sits on, in both themes (the figures in the colour table were computed, chips over a tile included). `--faint` is only used for bullets and dividers.
 - Icon-only buttons keep a hidden text label, and their tooltip is the same text.
 - Focus rings are 2px accent with a 2px offset.
 - Tabs keep `role="tab"` and `aria-selected`; the captions button keeps `aria-pressed`.
