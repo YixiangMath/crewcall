@@ -43,4 +43,5 @@ claude plugin test plugins/crewcall       # the pane
 | `plugins/crewcall/scripts/voices.py`, `voice_server.py` | Sound |
 | `plugins/crewcall/hooks/register.tsx` | The pane |
 | `plugins/crewcall/skills/` | What `/crewcall:...` does |
+| `web-demo/` | The demo as one static page with no server: `python3 web-demo/build.py` writes `docs/web-demo/index.html` from `room.html` and `demo_room.py`. Rebuild after changing either; a test fails until you do |
 | `plugins/crewcall/templates/` | The files a new company starts with |
