@@ -6,7 +6,7 @@ import crewlib as C
 
 MARK = C.path("voice", "installed.json")
 SERVER = os.path.join(C.SCRIPTS, "voice_server.py")
-NATURAL = ["bm_george", "af_bella", "am_onyx", "af_nova", "bf_emma", "am_michael", "af_sarah", "bm_lewis", "am_echo", "bf_isabella",
+NATURAL = ["bf_emma", "af_bella", "am_onyx", "af_nova", "bm_george", "am_michael", "af_sarah", "bm_lewis", "am_echo", "bf_isabella",
            "am_eric", "af_jessica", "bm_daniel", "af_river", "am_liam", "bf_lily", "am_adam", "af_aoede"]
 
 
